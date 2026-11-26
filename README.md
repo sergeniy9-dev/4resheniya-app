@@ -1,16 +1,22 @@
-# React + Vite
+# 4Solutions
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Рабочий проект 4Solutions, включая редактор VISION на React, Vite и Three.js.
 
-Currently, two official plugins are available:
+## Навигация
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- [VISION — состояние и журнал](VISION.md)
+- [Тематическая документация](docs/vision/README.md)
+- [Общая база знаний](knowledge/00-Начало.md)
+- [Правила работы агентов](AGENTS.md)
 
-## React Compiler
+## Разработка
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Из корня проекта `npm run dev` запускает Vite. Проверки и команды сборки читать в [package.json](package.json), выбирать по изменённому сценарию.
 
-## Expanding the ESLint configuration
+## Структура
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+`src/` — исходники, `public/` — ресурсы, `scripts/` — проверки и обслуживание, `docs/vision/` — тематическая документация, `knowledge/` — хранилище Obsidian. Исторические материалы — в `docs/vision/archive/` и `scripts/archive/`.
+
+Зависимости и генерируемые файлы не являются исходниками. Уже отслеживаемые Git зависимости не удаляются из индекса правилами игнорирования автоматически.
+
+Резервные копии и контроль журнала: [обслуживание базы](knowledge/09-Обслуживание%20базы.md).

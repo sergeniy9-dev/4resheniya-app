@@ -1,0 +1,3 @@
+#!/bin/sh
+# Local journal evidence check; does not stage or rewrite files.
+exec python scripts/knowledge-maintenance.py check --staged
