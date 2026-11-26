@@ -1,0 +1,45 @@
+// Светильники. Каждая запись — реальное изделие с артикулом производителя,
+// ссылкой на карточку и датой проверки. Заполняется партиями.
+export const lightingItems = [
+  {
+    id: 'maytoni-mod303pl-01cfl2',
+    category: 'lighting',
+    subcategory: 'pendant',
+    name: 'Подвесной светильник Palette',
+    brand: 'Maytoni',
+    article: 'MOD303PL-01CFL2',
+    source: {
+      url: 'https://maytoni.de/en/catalog/decorative/pendant-lamps/mod303pl-01cfl2/',
+      checkedAt: '2026-10-11',
+      kind: 'manufacturer',
+      title: 'Карточка изделия: артикул, серия Palette, цвет чёрный, материал металл, габариты и вес',
+    },
+    dimensionsMm: {
+      width: 95,
+      height: 2000,
+      depth: 95,
+      shape: 'round',
+      note: 'Диаметр 95 мм. Высота 2000 мм — максимальный подвес, минимальная высота 370 мм',
+    },
+    weightKg: 0.81,
+    color: 'Чёрный',
+    material: 'Металл',
+    mount: 'ceiling',
+    zone: 'dry',
+    styles: ['modern'],
+    visual: {
+      family: 'pendant-lamp',
+      media: 'gltf',
+      gltf: '/models/catalog/maytoni-mod303pl-01cfl2.glb',
+      color: '#1f1f1f',
+      bodyHeightMm: 1043.6,
+      source: {
+        url: 'https://maytoni.de/en/catalog/decorative/pendant-lamps/mod303pl-01cfl2/',
+        checkedAt: '2026-10-11',
+        kind: 'manufacturer',
+        title: 'Заводская 3D-модель изделия: архив с OBJ, скачан с карточки и приведён к glTF',
+      },
+    },
+    note: 'Заводская модель содержит корпус светильника: замер меша даёт 94,8 × 1043,6 × 80 мм. Карточка задаёт полную высоту 2000 мм и минимум 370 мм, то есть гибкий подвес моделью не задан. В сцене корпус ставится внизу габарита, подвес достраивается параметрически. Цена в проверенной карточке не публикуется. Источник света GU10 × 1, 40 Вт, IP 20 — по этим данным проект не проверяет освещённость.',
+  },
+];

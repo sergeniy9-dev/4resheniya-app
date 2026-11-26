@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {workspaceSaveErrorMessage,saveWorkspaceSafely} from '../src/components/vision/projectStorage.js';
+import {createWorkspace,STORAGE_KEY} from '../src/components/vision/workspaceModel.js';
+assert.match(workspaceSaveErrorMessage({name:'QuotaExceededError'}),/Не хватает места/);
+assert.match(workspaceSaveErrorMessage({name:'SecurityError'}),/запретил доступ/);
+assert.match(workspaceSaveErrorMessage(new Error('Некорректная геометрия')),/Некорректная геометрия/);
+const data=new Map([[STORAGE_KEY,JSON.stringify(createWorkspace())]]),before=data.get(STORAGE_KEY);
+const storage={getItem:k=>data.get(k)??null,setItem:()=>{const e=new Error('quota');e.name='QuotaExceededError';throw e;}};
+const next=createWorkspace();next.projects[next.activePlanId].name='Changed';
+assert.throws(()=>saveWorkspaceSafely(storage,next));assert.equal(data.get(STORAGE_KEY),before);
+console.log('PASS save errors distinguished, failed backup leaves main save unchanged');

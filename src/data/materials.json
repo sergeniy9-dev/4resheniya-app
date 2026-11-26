@@ -1,0 +1,225 @@
+{
+  "walls_rough": [
+    {
+      "id": "cr-grund-tief",
+      "name": "Грунтовка глубокого проникновения (10л)",
+      "category": "walls_rough",
+      "stage": "rough",
+      "unit": "канистра",
+      "price": 850,
+      "norms": {
+        "consumption": 0.15,
+        "unit_ref": "m2"
+      },
+      "isTop": true,
+      "supplier": "Леруа Мерлен",
+      "url": "https://lemanapro.ru/search/?q=грунтовка+10л"
+    },
+    {
+      "id": "cr-shpat-start",
+      "name": "Шпатлевка стартавая гипсовая (25кг)",
+      "category": "walls_rough",
+      "stage": "rough",
+      "unit": "мешок",
+      "price": 450,
+      "norms": {
+        "consumption": 1.2,
+        "unit_ref": "m2"
+      },
+      "isTop": true,
+      "supplier": "Петрович",
+      "url": "https://moscow.petrovich.ru/search.php?search=шпатлевка+гипсовая+25кг"
+    },
+    {
+      "id": "cr-shpat-fin",
+      "name": "Шпатлевка финишная полимерная (20кг)",
+      "category": "walls_rough",
+      "stage": "rough",
+      "unit": "ведро",
+      "price": 980,
+      "norms": {
+        "consumption": 0.8,
+        "unit_ref": "m2"
+      },
+      "isTop": true,
+      "supplier": "ВсеИнструменты",
+      "url": "https://www.vseinstrumenti.ru/search/?q=шпатлевка+финишная+20кг"
+    },
+    {
+      "id": "cr-gk-standard",
+      "name": "ГКЛ Кнауф стандартный 12.5мм",
+      "category": "walls_rough",
+      "stage": "rough",
+      "unit": "лист",
+      "price": 580,
+      "norms": {
+        "consumption": 1.05,
+        "unit_ref": "m2"
+      },
+      "isTop": true,
+      "supplier": "Леруа Мерлен",
+      "url": "https://lemanapro.ru/search/?q=gkl+knauf+12.5"
+    }
+  ],
+  "floors_rough": [
+    {
+      "id": "fl-screed-cement",
+      "name": "Стяжка цементная М300 (25кг)",
+      "category": "floors_rough",
+      "stage": "rough",
+      "unit": "мешок",
+      "price": 280,
+      "norms": {
+        "consumption": 18,
+        "unit_ref": "m3",
+        "thickness": 0.01
+      },
+      "isTop": true,
+      "supplier": "Петрович",
+      "url": "https://moscow.petrovich.ru/search.php?search=стяжка+м300+25кг"
+    },
+    {
+      "id": "fl-self-level",
+      "name": "Наливной пол быстротвердеющий (20кг)",
+      "category": "floors_rough",
+      "stage": "rough",
+      "unit": "мешок",
+      "price": 420,
+      "norms": {
+        "consumption": 15,
+        "unit_ref": "m3",
+        "thickness": 0.01
+      },
+      "isTop": true,
+      "supplier": "Леруа Мерлен",
+      "url": "https://lemanapro.ru/search/?q=наливной+пол+20кг"
+    },
+    {
+      "id": "fl-primer-beton",
+      "name": "Бетонконтакт (5кг)",
+      "category": "floors_rough",
+      "stage": "rough",
+      "unit": "ведро",
+      "price": 650,
+      "norms": {
+        "consumption": 0.3,
+        "unit_ref": "m2"
+      },
+      "isTop": true,
+      "supplier": "Кнауф",
+      "url": "https://lemanapro.ru/search/?q=бетонконтакт+5кг"
+    }
+  ],
+  "electric_rough": [
+    {
+      "id": "el-cable-vvg",
+      "name": "Кабель ВВГнг-LS 3x2.5 (бухта 100м)",
+      "category": "electric_rough",
+      "stage": "rough",
+      "unit": "бухта",
+      "price": 12500,
+      "norms": {
+        "consumption": 4.5,
+        "unit_ref": "m2"
+      },
+      "isTop": true,
+      "supplier": "Русский Свет",
+      "url": "https://ruslight.ru/search/?q=ВВГнг-LS+3х2.5"
+    },
+    {
+      "id": "el-box-mount",
+      "name": "Подрозетник глубокий (набор 10шт)",
+      "category": "electric_rough",
+      "stage": "rough",
+      "unit": "набор",
+      "price": 450,
+      "norms": {
+        "consumption": 12,
+        "unit_ref": "room"
+      },
+      "isTop": true,
+      "supplier": "IEK",
+      "url": "https://iek.ru/search/?q=подрозетник+глубокий"
+    }
+  ],
+  "plumbing_rough": [
+    {
+      "id": "pl-pipe-ppr-20",
+      "name": "Труба ППР d20мм (4м)",
+      "category": "plumbing_rough",
+      "stage": "rough",
+      "unit": "шт",
+      "price": 180,
+      "norms": {
+        "consumption": 6,
+        "unit_ref": "room"
+      },
+      "isTop": true,
+      "supplier": "Valtec",
+      "url": "https://valtec.ru/search/?q=труба+ппр+20"
+    },
+    {
+      "id": "pl-fitting-kit",
+      "name": "Набор фитингов ППР (уголки, тройники)",
+      "category": "plumbing_rough",
+      "stage": "rough",
+      "unit": "комплект",
+      "price": 1200,
+      "norms": {
+        "consumption": 1,
+        "unit_ref": "point"
+      },
+      "isTop": true,
+      "supplier": "Valtec",
+      "url": "https://valtec.ru/search/?q=фитинги+ппр"
+    }
+  ],
+  "walls_finish": [
+    {
+      "id": "fn-paint-white",
+      "name": "Краска интерьерная моющаяся (белая, 10л)",
+      "category": "walls_finish",
+      "stage": "finish",
+      "unit": "канистра",
+      "price": 2800,
+      "norms": {
+        "consumption": 0.12,
+        "unit_ref": "m2",
+        "layers": 2
+      },
+      "isTop": true,
+      "supplier": "Tikkurila",
+      "url": "https://tikkurila.ru/search/?q=краска+интерьерная+10л"
+    },
+    {
+      "id": "fn-wallpaper-fliz",
+      "name": "Обои флизелиновые под покраску (рулон 10м)",
+      "category": "walls_finish",
+      "stage": "finish",
+      "unit": "рулон",
+      "price": 1500,
+      "norms": {
+        "consumption": 0.53,
+        "unit_ref": "m2"
+      },
+      "isTop": true,
+      "supplier": "Leroy Merlin",
+      "url": "https://lemanapro.ru/search/?q=обои+флизелиновые"
+    },
+    {
+      "id": "fn-laminate-33",
+      "name": "Ламинат 33 класс (дуб натуральный, упак 2.1м2)",
+      "category": "floors_finish",
+      "stage": "finish",
+      "unit": "упак",
+      "price": 1400,
+      "norms": {
+        "consumption": 1.05,
+        "unit_ref": "m2"
+      },
+      "isTop": true,
+      "supplier": "Quick Step",
+      "url": "https://quick-step.ru/search/?q=ламинат+33+класс"
+    }
+  ]
+}

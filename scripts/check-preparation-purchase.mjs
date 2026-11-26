@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {preparationPurchase} from '../src/components/vision/wallPreparation.js';
+const product={material:'Смесь',source:'Инструкция',bagKg:30,orderedKg:10,operation:'Слой'};
+const row=(name,p=product)=>({name,quantity:{products:[p]}});
+const input=[row('Стена 1'),row('Стена 2')],before=JSON.stringify(input);
+let q=preparationPurchase(input);
+assert.equal(q.items.length,1);assert.equal(q.items[0].bags,1);assert.equal(q.items[0].requiredKg,20);assert.equal(q.items[0].remainderKg,10);assert.equal(q.items[0].allocations.length,2);
+assert.equal(JSON.stringify(input),before);
+q=preparationPurchase([...input,row('другая фасовка',{...product,bagKg:25}),row('иной источник',{...product,source:'Другая инструкция'})]);
+assert.equal(q.items.length,3);
+assert.equal(preparationPurchase([row('ноль',{...product,orderedKg:0})]).items.length,0);
+q=preparationPurchase([...input,{name:'Проблемная стена',error:'Устаревшая геометрия'}]);
+assert.equal(q.complete,false);assert.equal(q.warnings.length,1);assert.equal(q.items[0].requiredKg,20);
+assert.equal(preparationPurchase([row('точная упаковка',{...product,orderedKg:30.000000000000004})]).items[0].bags,1);
+console.log('PASS purchase: group before rounding, package/source separation, zero, partial status, immutable');

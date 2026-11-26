@@ -1,0 +1,90 @@
+/* Input capability and screen size are independent. Desktop controls stay intact. */
+.vw-scene-tools {display:contents;}
+.vw-mobile-sheet-heading {display:none;}
+.vw-touch-input canvas {touch-action:none!important;}
+@media(max-width:700px){
+  .vision-workspace.vw-studio {min-height:0;height:100dvh;}
+  .vw-studio .vw-header {height:auto;min-height:0;flex-basis:auto;flex-wrap:wrap;gap:4px;padding:4px 8px;}
+  .vw-studio .vw-brand {font-size:12px;gap:4px;}
+  .vw-studio .vw-brand b {font-size:12px;letter-spacing:.5px;}
+  .vw-studio .vw-brand-icon {width:26px;height:40px;}
+  .vw-studio .vw-header-divider,.vw-studio .vw-project-heading,.vw-studio .vw-save-status {display:none;}
+  .vw-studio .vw-header-actions {gap:3px;}
+  .vw-studio .vw-header-actions>.vw-button {width:40px;height:44px;padding:10px;font-size:0;}
+  .vw-studio .vw-header-actions>.vw-button span {display:none;}
+  .vw-studio .vw-mode-nav {order:3;width:100%;padding:2px;gap:2px;}
+  .vw-studio .vw-mode-nav button {flex:1;justify-content:center;min-height:40px;padding:6px;font-size:11px;gap:6px;}
+  .vw-studio .vw-mobile-nav {padding:0 8px;gap:4px;min-height:44px;flex-shrink:0;}
+  .vw-studio .vw-mobile-nav button {min-height:44px;padding:8px;font-size:11px;}
+  .vw-studio .vw-mobile-nav button[aria-expanded=true] {color:var(--vw-accent);background:#34372e;border-radius:8px;}
+  .vw-studio .vw-body,.vw-studio.vw-inspector-closed .vw-body,.vw-studio.vw-tour-mode .vw-body {grid-template-columns:minmax(0,1fr);}
+  .vw-studio .vw-statusbar,.vw-studio .vw-scene-bottom,.vw-studio .vw-scene-legend {display:none;}
+  .vw-studio .vw-mobile-backdrop {position:absolute;inset:0;border:0;background:#10191b55;z-index:30;touch-action:none;}
+  .vw-studio .vw-mobile-sheet-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto;padding:0 0 8px;}
+  .vw-studio .vw-mobile-sheet-heading strong {font-size:13px;}
+  .vw-studio .vw-scene-tools .vw-mobile-sheet-heading,.vw-studio .vw-tool-rail .vw-mobile-sheet-heading {position:sticky;top:-12px;z-index:2;background:#192629;padding-top:4px;}
+  .vw-studio .vw-mobile-sheet-heading button {min-width:44px;min-height:44px;padding:10px;background:transparent;border:1px solid #53615c;border-radius:8px;}
+  .vw-studio .vw-tool-rail,.vw-studio .vw-scene-tools,.vw-studio .vw-project-panel,.vw-studio .vw-inspector,
+  .vw-studio.vw-tour-mode .vw-inspector.is-open {display:none;position:absolute;inset:auto 8px 8px;transform:none;width:auto;max-width:none;max-height:calc(100% - 16px);z-index:40;border:1px solid #506059;border-radius:16px;background:#192629fa;box-shadow:0 -10px 40px #0004;overflow:auto;overscroll-behavior:contain;}
+  .vw-studio .vw-tool-rail.is-open,.vw-studio .vw-scene-tools.is-open {display:block;padding:12px;}
+  .vw-studio .vw-project-panel.is-open,.vw-studio .vw-inspector.is-open,.vw-studio.vw-tour-mode .vw-inspector.is-open {display:flex;}
+  .vw-studio .vw-tool-rail>button {width:100%;min-height:48px;flex-direction:row;justify-content:flex-start;font-size:12px;padding:10px;}
+  .vw-studio .vw-rail-more summary {flex-direction:row;min-height:48px;padding:10px;font-size:12px;}
+  .vw-studio .vw-rail-more>div {position:static;width:auto;max-width:none;box-shadow:none;margin:4px 0;padding:4px;}
+  .vw-studio .vw-rail-more>div button {min-height:48px;}
+  .vw-studio .vw-panel-close {min-height:44px;min-width:44px;}
+  .vw-studio .vw-inspector-content {padding:14px;}
+  .vw-studio .vw-tabs button {min-height:44px;padding:8px 6px;}
+  .vw-studio .vw-scene-tools .vw-interaction-tools,.vw-studio .vw-viewport:has(.air-experience) .vw-scene-tools .vw-interaction-tools,
+  .vw-studio .vw-scene-tools .vw-scene-toolbar,.vw-studio .vw-scene-tools .vw-hidden-route-launch,
+  .vw-studio .vw-scene-tools .vw-environment-toggle,.vw-studio .vw-scene-tools .vw-world-controls {position:static!important;inset:auto!important;transform:none!important;width:100%;max-width:none;margin:8px 0;padding:8px;font-size:12px;}
+  .vw-studio .vw-scene-tools .vw-scene-toolbar {display:flex;flex-direction:column;align-items:stretch;gap:10px;}
+  .vw-studio .vw-scene-tools .vw-scene-options {display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px;}
+  .vw-studio .vw-scene-tools .vw-scene-options button span {display:inline;}
+  .vw-studio .vw-scene-tools .vw-segment {display:flex;}
+  .vw-studio .vw-scene-tools .vw-segment button {flex:1;}
+  .vw-studio .vw-scene-tools button,.vw-studio .vw-scene-tools select {min-height:44px;}
+  .vw-studio .vw-scene-tools .vw-environment-toggle svg {width:16px;height:16px;}
+  .vw-studio .vw-viewport:has(.air-experience) .vw-scene-tools .vw-environment-toggle {width:100%;height:auto;font-size:12px;padding:8px;}
+  .vw-studio .vw-scene-tools .vw-world-controls {display:none;}
+  .vw-studio .vw-scene-tools .vw-world-controls.is-open {display:block;}
+  .vw-studio .vw-tour-navigator.is-compact {left:8px;right:8px;top:8px;width:auto;padding:4px 6px;border-radius:12px;}
+  .vw-studio .vw-tour-navigator.is-compact label {gap:2px;}
+  .vw-studio .vw-tour-navigator.is-compact select {min-height:44px;font-size:12px;}
+  .vw-studio .vw-tour-navigator.is-compact .vw-map-toggle {flex:0 0 44px;min-height:44px;border-radius:8px;}
+  .vw-studio .vw-tour-navigator.is-compact>div button {min-height:44px;font-size:11px;}
+  .vw-studio .vw-tour-navigator.is-compact svg[role=group] {height:100px;}
+  .vw-studio .vw-viewport:has(.vw-tour-navigator.is-expanded) .air-mode-dock {display:none;}
+  .vw-studio .air-experience {z-index:auto;}
+  .vw-studio .air-mode-dock {bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100% - 16px);z-index:12;}
+  .vw-studio.vw-touch-input .is-walk .air-mode-dock {bottom:132px;}
+  .vw-studio .air-mode-dock nav {padding:3px;gap:1px;}
+  .vw-studio .air-mode-dock button {min-height:44px;min-width:0;padding:8px 10px;gap:5px;font-size:11px;}
+  .vw-studio .air-mode-dock .air-hidden-toggle {display:none;}
+  .vw-studio .air-mode-dock .air-mobile-details {pointer-events:auto;margin:6px auto 0;background:#202d2e;border:1px solid #53615c;}
+  .vw-studio .air-card {z-index:40;inset:auto 8px 8px;width:auto;max-height:calc(100% - 16px);border-radius:16px;}
+  .vw-studio .air-card button,.vw-studio .air-picker select {min-height:44px;}
+  .vw-studio.vw-scene-panel-open .air-mode-dock,.vw-studio.vw-scene-panel-open .vw-tour-navigator,
+  .vw-studio.vw-scene-panel-open .vw-touch-navigation,.vw-studio.vw-scene-panel-open .vw-floor-ribbon,
+  .vw-studio.vw-guide-expanded .air-mode-dock,.vw-studio.vw-guide-expanded .vw-tour-navigator,
+  .vw-studio.vw-guide-expanded .vw-touch-navigation,.vw-studio.vw-guide-expanded .vw-floor-ribbon {display:none;}
+  .vw-studio>.project-guide.pg-folded {display:none;}
+  .vw-studio .project-guide {left:8px;right:8px;bottom:8px;width:auto;max-width:none;max-height:calc(100dvh - 160px);}
+  .vw-studio .project-guide header button,.vw-studio .project-guide footer button {min-height:44px;min-width:44px;}
+  .vw-studio .vw-floor-ribbon {left:8px;right:8px;bottom:12px;width:auto;max-width:none;max-height:50%;}
+}
+@media(max-width:700px) and (max-height:450px){
+  .vw-studio .vw-header {flex-wrap:nowrap;}
+  .vw-studio .vw-brand {display:none;}
+  .vw-studio .vw-mode-nav {order:0;width:auto;flex:1;}
+  .vw-studio .vw-tour-navigator.is-compact {display:flex;align-items:center;gap:6px;}
+  .vw-studio .vw-tour-navigator.is-compact label {flex:1;min-width:0;}
+  .vw-studio .vw-tour-navigator.is-compact>div {flex:0 0 180px;}
+  .vw-studio .vw-tour-navigator.is-compact>.vw-tour-stops {flex:1;}
+  .vw-studio .vw-tour-navigator.is-compact:has(svg[role=group]) {flex-wrap:wrap;}
+  .vw-studio .vw-tour-navigator.is-compact svg[role=group] {width:100%;height:75px;margin:0;}
+  .vw-studio.vw-touch-input .is-walk .air-mode-dock {left:auto;right:10px;bottom:10px;transform:none;}
+  .vw-studio .vw-touch-look-hint {display:none;}
+  .vw-studio .air-mode-dock>small {display:none;}
+  .vw-studio .project-guide {max-height:calc(100dvh - 100px);}
+}

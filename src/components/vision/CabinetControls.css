@@ -1,0 +1,21 @@
+.vw-water-network, .vw-cabinet-controls { margin: 12px 0; padding: 12px; border: 1px solid #43555d; border-radius: 9px; background: #1d2b31; }
+.vw-cabinet-controls header, .vw-cabinet-branch-control { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.vw-cabinet-controls h3 { margin: 0; font-size: 14px; }
+.vw-cabinet-branch { border-top: 1px solid #43555d; padding-top: 9px; margin-top: 9px; font-size: 12px; }
+.vw-cabinet-branch small { display: block; margin: 3px 0; color: #bacbd0; }
+.vw-cabinet-branch summary, .vw-water-network summary { cursor: pointer; margin: 8px 0; }
+.vw-cabinet-branch-line { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 2px 8px; padding: 5px 0; }
+.vw-cabinet-branch-line small { grid-row: 2; }
+.vw-cabinet-branch-line button { grid-column: 2; grid-row: 1 / span 2; }
+.vw-cabinet-branch-line[data-line-state=on] small, .vw-water-paths [data-water-state=available] strong { color: #91d6b6; }
+.vw-cabinet-branch-line[data-line-state=off] small, .vw-water-paths [data-water-state=isolated] strong { color: #ffc1a4; }
+.vw-water-network { font-size: 12px; }
+.vw-water-network h4 { margin: 10px 0 5px; }
+.vw-water-network button { margin-top: 5px; white-space: normal; text-align: left; }
+.vw-water-outlets, .vw-water-paths { display: grid; gap: 3px; }
+.vw-water-paths { padding: 0; list-style: none; }
+.vw-water-paths li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 9px; padding: 3px 0; border-top: 1px solid #43555d; }
+.vw-water-paths strong { font-size: 11px; }
+@media (max-width:700px) {
+  .vw-water-network button, .vw-cabinet-controls button { min-height: 44px; }
+}

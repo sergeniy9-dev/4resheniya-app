@@ -1,0 +1,43 @@
+import puppeteer from 'puppeteer';import assert from 'node:assert/strict';
+import {createWorkspace,createEmptyProject,STORAGE_KEY} from '../src/components/vision/workspaceModel.js';
+import {createEquipment,equipmentPorts} from '../src/components/vision/equipmentModel.js';
+import {createServiceRoute} from '../src/components/vision/servicesModel.js';
+import {addWall,checkedGeometry} from '../src/components/vision/planGeometry.js';
+const w=createEmptyProject(createWorkspace(),{name:'Проверки · QA',width:6,depth:6,height:3});let p=w.projects[w.activePlanId];
+p=createEquipment(p,'sink',[3,0,3],'sink-qa');const cws=equipmentPorts(p.equipment[0]).find(port=>port.id==='cws');
+p=createServiceRoute(p,'pipe-cws',[[1,.55,1],cws.point],'bad-link');p.routes=p.routes.map(route=>({...route,destinationPort:{equipmentId:'sink-qa',portId:'cws'},points:[...route.points.slice(0,-1),[4,.55,4]]}));
+p=createServiceRoute(p,'vent',[[1,2.5,2],[4,2.5,2]],'vent-qa');
+const host=p.geometry.walls.find(wall=>wall.z1===0&&wall.z2===0);
+p.geometry=addWall(checkedGeometry({...p.geometry,openings:[{id:'qa-window',wallId:host.id,type:'window',position:2,width:2,height:1.3,sillHeight:.9}]}),
+  {x:3,z:0},{x:3,z:1},'qa-partition');
+w.projects[w.activePlanId]=p;
+const browser=await puppeteer.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+try {const page=await browser.newPage(),errors=[];page.setDefaultTimeout(60000);page.on('pageerror',e=>errors.push(e.message));await page.setViewport({width:1440,height:1000});await page.goto('http://127.0.0.1:5174/vision');await page.evaluate((key,w)=>localStorage.setItem(key,JSON.stringify(w)),STORAGE_KEY,w);await page.reload();await page.waitForSelector('.welcome-actions button');await page.$$eval('.welcome-actions button',bs=>bs[0].click());
+ await page.waitForSelector('canvas');const beforeRaw=await page.evaluate(key=>localStorage.getItem(key),STORAGE_KEY);
+ await page.evaluate(()=>[...document.querySelectorAll('.vw-mode-nav button')].find(b=>b.textContent.includes('Контроль')).click());await page.waitForSelector('.vw-check-filters');
+ const filter=async label=>page.evaluate(t=>[...document.querySelectorAll('.vw-check-filters button')].find(b=>b.textContent.includes(t)).click(),label);
+ await filter('Ошибки связей');assert.equal(await page.$$eval('.vw-issue',bs=>bs.length),1);assert.equal(await page.$eval('.vw-issue',b=>b.dataset.status),'error');
+ await filter('Не проверено');assert.ok(await page.$$eval('.vw-issue',bs=>bs.length>0&&bs.every(b=>b.dataset.status==='unverified')));
+ await page.evaluate(()=>[...document.querySelectorAll('.vw-issue')].find(b=>b.textContent.toLowerCase().includes('мойка')).click());await page.waitForSelector('.vw-port-summary');assert.ok(await page.$('.vw-port-summary [data-port-id="cws"][data-connection-state="invalid"]'));assert.ok(await page.$eval('.vw-port-summary',el=>el.textContent.includes('Связь не задана')&&el.textContent.includes('Ошибка связи')));
+ await page.$eval('.vw-port-summary [data-port-id="cws"] button',b=>b.click());await page.waitForFunction(()=>document.querySelector('.vw-object-heading')?.textContent.includes('ХВС'));
+ await page.$$eval('.vw-tabs button',bs=>bs.find(b=>b.textContent.includes('Проверки')).click());await filter('Данные и геометрия');assert.ok(await page.$$eval('.vw-issue',bs=>bs.length>0&&bs.every(b=>b.dataset.status==='review')));
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),STORAGE_KEY),beforeRaw,'Read-only checks and navigation do not rewrite saved data');
+ await page.setViewport({width:390,height:844});
+ await page.waitForFunction(()=>document.querySelector('.vw-check-filters').getBoundingClientRect().right<=390);
+ const edit='[data-testid="equipment-edit-3d"]';
+ assert.ok(await page.$eval(edit,el=>{
+   const r=el.getBoundingClientRect();
+   return !r.width||!r.height||!!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.vw-inspector');
+ }),'The arrangement toolbar stays hidden or behind the inspector');
+ await page.screenshot({path:'artifacts/engineering-checks-mobile.png'});
+ await page.setViewport({width:1440,height:1000});
+ await page.$$eval('.vw-issue[data-status="review"]',buttons=>buttons.find(button=>button.textContent.includes('Стена в оконном проёме')).click());
+ const warning='[data-testid="opening-wall-obstruction"]';
+ await page.waitForSelector(warning,{visible:true});
+ await page.waitForFunction(()=>[...document.querySelectorAll('.pe-form .pe-hint')].some(el=>el.textContent.includes('QA-PARTITION')));
+ await page.$eval('.pe-properties input[name="x1"]',input=>{input.value='1';input.form.elements.x2.value='1';input.form.requestSubmit();});
+ await page.waitForSelector(warning,{hidden:true});
+ await page.waitForFunction(key=>{const workspace=JSON.parse(localStorage.getItem(key));return workspace.projects[workspace.activePlanId].geometry.walls.find(wall=>wall.id==='qa-partition')?.x1===1;},{},STORAGE_KEY);
+ assert.deepEqual(errors,[]);
+ console.log('PASS workspace checks, window obstruction selection and correction, saved geometry and narrow screen');
+}finally{await browser.close();}

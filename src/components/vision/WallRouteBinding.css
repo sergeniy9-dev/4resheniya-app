@@ -1,0 +1,10 @@
+.wall-binding{margin-top:12px;border-top:1px solid #35474d;padding-top:12px;font-size:12px}.wall-binding input{min-width:0;width:100%;box-sizing:border-box}.wall-binding small{display:block;line-height:1.6;margin-top:12px;color:#9fb2b5}.wall-binding-result{border:1px solid #4d645f;border-radius:10px;padding:12px;margin:12px 0;overflow-wrap:anywhere}.wall-binding-result[data-status=conflict]{border-color:#d38b64}.wall-binding-result[data-status=incomplete]{border-color:#9b8355}.wall-binding-result svg{width:100%;max-height:150px}.wall-mount-dialog{position:fixed;inset:8% 10%;z-index:2100;background:#192a30;color:#e8ece6;border:1px solid #536a69;border-radius:14px;display:flex;flex-direction:column;box-shadow:0 24px 80px #0008;outline:none}.wall-mount-dialog header{display:flex;align-items:center;justify-content:space-between;padding:16px;gap:12px}.wall-mount-dialog header small{display:block;margin-top:6px;color:#b1bdb9}.wall-mount-canvas{flex:1;min-height:240px}.wall-mount-dialog footer{padding:8px 16px;font-size:12px;line-height:1.6}.wall-mount-dialog footer p{margin:6px 0}.wall-preparation-impact{margin:12px 0}.wall-preparation-impact summary{cursor:pointer}.wall-preparation-impact p{overflow-wrap:anywhere}@media(max-width:600px){.wall-mount-dialog{inset:12px}.wall-mount-dialog header{padding:12px}.wall-binding .floor-binding-pair{grid-template-columns:1fr}.wall-mount-dialog footer{font-size:11px}.wall-mount-canvas{min-height:200px}}
+.wall-mount-backdrop{position:fixed;inset:0;z-index:2100;background:#0c161960}.wall-mount-dialog button{color:inherit;font:inherit}
+.vw-route-rebuild h2 { font-size:17px; margin:0 0 8px; }
+.vw-route-rebuild p, .vw-route-rebuild li { line-height:1.45; }
+.vw-route-rebuild summary { cursor:pointer; font-weight:600; }
+.wall-route-comparison:not([open]) { display:none; }
+.wall-route-comparison { box-sizing:border-box; margin:0; padding:0; width:auto; max-width:none; max-height:none; }
+.wall-route-comparison::backdrop { background:#0c161980; }
+.wall-route-legend { display:flex; flex-wrap:wrap; gap:6px 16px; }
+@media (max-height:520px) { .wall-route-comparison .wall-mount-canvas { min-height:0; } }

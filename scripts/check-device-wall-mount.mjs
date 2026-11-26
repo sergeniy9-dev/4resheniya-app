@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { mountDeviceOnWall } from '../src/components/vision/deviceWallMount.js';
+const geometry={walls:[{id:'wall',x1:0,z1:0,x2:5,z2:0,thickness:.2}],openings:[]};
+const device={id:'socket',type:'socket',point:[2,.3,2],rotation:0};
+const mounted=mountDeviceOnWall(device,geometry);
+assert.ok(mounted.point.every((v,i)=>Math.abs(v-[2,.3,.121][i])<1e-9));
+assert.ok(Math.abs(mounted.rotation)<1e-9);
+assert.ok(Math.abs(mountDeviceOnWall({...device,point:[2,.3,-2]},geometry).point[2]+.121)<1e-9);
+assert.deepEqual(device.point,[2,.3,2]);
+assert.deepEqual(mountDeviceOnWall({...device,equipmentId:'washer'},geometry).point,device.point);
+assert.deepEqual(mountDeviceOnWall(device,{...geometry,openings:[{wallId:'wall',position:1,width:2,sillHeight:0,height:2.1}]}),device);
+console.log('PASS wall mounting: face offset, orientation, openings, equipment pins, immutability');

@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import puppeteer from 'puppeteer';
+import { createWorkspace, restoreWorkspace, routeLength, routeIssues, STORAGE_KEY } from '../src/components/vision/workspaceModel.js';
+
+const fixture = createWorkspace();
+assert.deepEqual(restoreWorkspace(JSON.stringify(fixture)), fixture, 'Storage round trip');
+const firstId = fixture.activePlanId;
+const route = fixture.projects[firstId].routes.find(item => item.id === 'e3');
+assert.equal(routeLength(route), 16, 'Polyline lengths use real segments');
+assert.equal(routeIssues(route).length, 4, 'Missing electric properties');
+assert.equal(routeIssues({ ...route, source: 'A', destination: 'B', material: 'Test', installation: 'По полу', protection: 'Test' }).length, 0);
+assert.throws(() => restoreWorkspace('{"version":99}'));
+const invalid = structuredClone(fixture);
+invalid.projects[firstId].routes[0].points[0][1] = 999;
+assert.throws(() => restoreWorkspace(JSON.stringify(invalid)), 'Reject invalid heights');
+const duplicate = { ...route, points: [[0, 0, 0], [0, 0, 0]] };
+assert.ok(routeIssues(duplicate).some(message => message.includes('совпадают')));
+console.log('PASS model: persistence, lengths, completeness, malformed data');
+
+const browser = await puppeteer.launch({ headless: true, args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+try {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(60000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setRequestInterception(true);
+  page.on('request', request => {
+    if (request.url().startsWith('http://127.0.0.1:5174/') || request.url().startsWith('data:') || request.url().startsWith('blob:')) request.continue();
+    else request.abort();
+  });
+  await page.setViewport({ width: 1440, height: 1000, deviceScaleFactor: 1 });
+  await page.goto('http://127.0.0.1:5174/vision', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForSelector('canvas');
+  await page.waitForFunction(() => document.querySelector('canvas').width > 0);
+  await page.click('.vw-route:nth-child(3)');
+  const fill = async (selector, text) => { const input = await page.waitForSelector(selector); await input.click(); await page.keyboard.down('Control'); await page.keyboard.press('A'); await page.keyboard.up('Control'); await page.keyboard.type(text); };
+  const field = label => '::-p-xpath(//label[contains(@class,"vw-field")][span[text()="' + label + '"]]/input)';
+  await fill(field('Название трассы'), 'Тестовая линия');
+  await fill(field('Откуда'), 'ЩК-1');
+  await fill(field('Куда'), 'Группа 1');
+  await fill(field('Материал / марка'), 'Тестовый кабель');
+  await page.select('.vw-field select', 'По полу');
+  await fill(field('Защитная оболочка / решение'), 'Требует проверки');
+  await page.click('.vw-coordinates summary');
+  await page.locator('input[aria-label="Точка 1 X"]').fill('0.35');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.$eval('.vw-guidance strong', el => el.textContent), 'Исходные данные заполнены');
+  const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+  assert.equal(stored.projects[firstId].routes.find(item => item.id === 'e3').points[0][0], 0.35);
+  assert.equal(stored.projects[firstId].routes.find(item => item.id === 'e3').name, 'Тестовая линия');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.vision-workspace');
+  assert.equal(await page.$eval('.vw-object-heading h2', el => el.textContent), 'Тестовая линия', 'Reload restores changes');
+
+  await page.select('#vw-plan', 'jk-demo-1br-34');
+  assert.equal(await page.$$eval('.vw-route', elements => elements.length), 10);
+  await page.select('#vw-plan', firstId);
+  assert.ok(await page.$eval('.vw-route-list', el => el.textContent.includes('Тестовая линия')), 'Switching plans preserves data');
+  await page.click('.vw-scene-options button:nth-child(2)');
+  assert.equal(await page.$eval('.vw-scene-options button:nth-child(2)', el => el.getAttribute('aria-pressed')), 'false');
+  await page.click('.vw-segment button:nth-child(2)');
+  assert.equal(await page.$eval('.vw-segment button:nth-child(2)', el => el.getAttribute('aria-pressed')), 'true');
+  await page.click('.vw-tabs button:nth-child(3)');
+  assert.ok(await page.$eval('.vw-inspector-content', el => el.textContent.includes('Объёмы без цен')));
+  await page.locator('.vw-search input').fill('Несуществующая трасса');
+  assert.equal(await page.$$eval('.vw-route', elements => elements.length), 0);
+  await page.focus('.vw-search input');
+  await page.keyboard.down('Control');
+  await page.keyboard.press('A');
+  await page.keyboard.up('Control');
+  await page.keyboard.press('Backspace');
+  await page.waitForSelector('.vw-route:nth-child(3)');
+  await page.click('.vw-tabs button:nth-child(2)');
+  assert.ok(await page.$eval('.vw-inspector-content', el => el.textContent.includes('Нормативная проверка ещё не подключена')));
+  console.log('PASS browser: editing, saving, reload, plan isolation, search, views, quantities, checks');
+
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+  await page.click('.vw-mobile-nav button:first-child');
+  await page.waitForSelector('.vw-project-panel.is-open');
+  await page.click('.vw-route:nth-child(3)');
+  await page.waitForSelector('.vw-inspector.is-open');
+  await page.click('.vw-inspector .vw-panel-close');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.screenshot({ path: 'artifacts/vision-workspace-mobile.png' });
+  await page.click('.vw-mobile-nav button:last-child');
+  await page.screenshot({ path: 'artifacts/vision-workspace-mobile-inspector.png' });
+  console.log('PASS mobile: project drawer, route selection, inspector, no horizontal overflow');
+
+  await page.evaluate(key => localStorage.setItem(key, '{damaged'), STORAGE_KEY);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.vision-workspace');
+  await page.waitForSelector('[role="alert"]');
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), STORAGE_KEY), '{damaged');
+  await page.click('.vw-button-primary');
+  assert.equal(await page.evaluate(key => localStorage.getItem(key + '.recovery'), STORAGE_KEY), '{damaged');
+  await page.click('.vw-button-primary');
+  assert.equal(await page.evaluate(key => localStorage.getItem(key + '.recovery'), STORAGE_KEY), '{damaged', 'Preserve recovery snapshot');
+  console.log('PASS recovery: damaged storage does not crash or silently disappear');
+
+  await page.evaluate(key => localStorage.removeItem(key), STORAGE_KEY);
+  await page.setViewport({ width: 1440, height: 1000, deviceScaleFactor: 1 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.vision-workspace');
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  await page.screenshot({ path: 'artifacts/vision-workspace-desktop.png' });
+  assert.deepEqual(errors, [], 'No browser errors');
+  await page.goto('http://127.0.0.1:5174/', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('header');
+  assert.ok(await page.$('header'), 'Main site still renders');
+  console.log('PASS desktop screenshot and main page smoke check');
+} finally {
+  await browser.close();
+}

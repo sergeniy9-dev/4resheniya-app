@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {wallEmbedding} from '../src/components/vision/routeEmbedding.js';
+const plan={height:3,walls:[{id:'wall',x1:0,z1:0,x2:4,z2:0,thickness:.2}],openings:[]};
+const start=[1,.3,.08],end=[1,2.7,.08];
+const result=wallEmbedding(plan,start,end);
+assert.equal(result.status,'inside-wall');
+assert(Math.abs(result.depthsMm[0]-20)<1e-9);
+assert.equal(wallEmbedding(plan,[1,.3,.2],[1,2,.2]).status,'unconfirmed');
+assert.equal(wallEmbedding(plan,start,[1,4,.08]).status,'unconfirmed');
+assert.equal(wallEmbedding({...plan,openings:[{wallId:'wall',position:.5,width:1,height:2.1,sillHeight:0}]},start,end).status,'unconfirmed');
+assert.equal(wallEmbedding({...plan,walls:[...plan.walls,{...plan.walls[0],id:'duplicate'}]},start,end).status,'ambiguous');
+assert.equal(wallEmbedding({...plan,walls:[{...plan.walls[0],thickness:undefined}]},start,end).status,'unconfirmed');
+assert.deepEqual(start,[1,.3,.08]);
+console.log('PASS embedding: geometric wall depth, outside, height, opening, ambiguous and unknown thickness');

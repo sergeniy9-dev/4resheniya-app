@@ -1,0 +1,10 @@
+.floor-binding{margin:16px 0;padding:12px;border:1px solid #3b5058;border-radius:12px;background:#1a2930;min-width:0;color:#e9eeec}
+.floor-binding>.vw-button{width:100%;white-space:normal;text-align:left}
+.floor-binding .vw-field{display:block;margin:12px 0}.floor-binding .vw-field span{display:block;margin-bottom:6px;font-size:12px;color:#b5c6cd}
+.floor-binding input,.floor-binding select{width:100%;box-sizing:border-box;min-width:0;padding:9px;border-radius:6px;border:1px solid #465f6a;background:#102028;color:#edf2f0}
+.floor-binding small{display:block;line-height:1.65;color:#aabfc6}.floor-binding p{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.floor-binding-status{margin:12px 0;padding:10px;border:1px solid #847347;border-radius:8px;background:#2d2e26}
+.floor-binding-status[data-status="geometry-fit"]{border-color:#58b39f;background:#203934}.floor-binding-status[data-status="conflict"]{border-color:#c98063;background:#3d2e28}
+.floor-binding-status svg{display:block;width:100%;max-height:230px}.floor-binding-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.floor-binding-pair button{white-space:normal}
+.vw-hidden-route-launch{position:absolute;bottom:110px;left:18px;z-index:5;box-shadow:0 5px 18px #0003}.vw-inspector-open .vw-hidden-route-launch{display:none}
+@media(max-width:600px){.vw-hidden-route-launch{bottom:128px;left:8px;font-size:11px}.vw-studio.vw-tour-mode .vw-project-panel{left:0;width:100%}}

@@ -1,0 +1,26 @@
+.fixture-connections { margin: 14px 0; }
+.fixture-connections h3 { margin: 0 0 8px; color: #e4e8e5; font-size: 14px; font-weight: 600; }
+.fixture-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+.fixture-actions button[aria-pressed=true] { border-color:#bd9a61; color:#f0d4a0; }
+.fixture-port { margin: 8px 0; padding: 11px; border:1px solid #43555d; border-radius: 9px; background:#1d2b31; }
+.fixture-port header { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:5px 8px; font-size:12px; }
+.fixture-connections small { display:block; color:#aebfc5; font-size:11px; line-height:1.4; }
+.fixture-port[data-connection-state=connected] header small, .fixture-connections [data-water-state=available] { color:#91d6b6; }
+.fixture-port[data-connection-state=invalid] header small, .fixture-route [data-state=invalid] { color:#ffa393; }
+.fixture-port[data-connection-state=nearby] header small, .fixture-route [data-state=free] { color:#edca8c; }
+.fixture-route { margin-top:8px; padding-top:8px; border-top:1px solid #47585d; }
+.fixture-route summary { margin-bottom:5px; color:#c6d2d6; font-size:12px; line-height:1.4; cursor:pointer; }
+.fixture-route details[open] summary { margin-bottom:9px; }
+.fixture-route p { margin:0 0 7px; color:#e1e9e9; font-size:12px; }
+.fixture-route .fixture-route-facts { line-height:1.4; color:#c6d2d6; }
+.fixture-route button { margin-top:6px; max-width:100%; white-space:normal; text-align:left; }
+.fixture-water-state { display:block; margin:6px 0; font-size:11px; color:#e5c289; }
+.fixture-connections [data-water-state=isolated] strong, .fixture-water-state[data-water-state=isolated] { color:#ffc1a4; }
+.vw-fixture-active { display:flex; align-items:center; gap:7px; }
+@media(max-width:700px) {
+  .fixture-connections button { min-height:44px; }
+  .vw-studio .vw-fixture-active { position:absolute; right:12px; top:110px; z-index:6; max-width:calc(100% - 24px); }
+  .vw-studio .vw-fixture-active button { min-height:44px; }
+  .vw-studio.vw-scene-panel-open .vw-fixture-active,.vw-studio.vw-guide-expanded .vw-fixture-active,
+  .vw-studio .vw-viewport:has(.vw-tour-navigator.is-expanded) .vw-fixture-active { display:none; }
+}

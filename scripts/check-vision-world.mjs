@@ -1,0 +1,38 @@
+import puppeteer from 'puppeteer';
+import assert from 'node:assert/strict';
+const browser = await puppeteer.launch({ headless:true, args:['--enable-unsafe-swiftshader','--use-angle=swiftshader'] });
+try {
+ const page=await browser.newPage(); const errors=[];
+ page.on('pageerror', e=>errors.push(e.message));
+ await page.setRequestInterception(true);
+ page.on('request', r=>r.url().startsWith('http://127.0.0.1:5174/')||r.url().startsWith('data:')||r.url().startsWith('blob:')?r.continue():r.abort());
+ await page.setViewport({width:1440,height:1000});
+ await page.goto('http://127.0.0.1:5174/vision',{waitUntil:'domcontentloaded'});
+ await page.waitForSelector('.vw-world-tag');
+ await new Promise(r=>setTimeout(r,2500));
+ await page.screenshot({path:'artifacts/vision-neighborhood-day.png'});
+ await page.click('.vw-world-places button:nth-child(3)');
+ await new Promise(r=>setTimeout(r,500));
+ await page.screenshot({path:'artifacts/vision-neighborhood-window.png'});
+ await page.click('.vw-world-places button:first-child');
+ await page.focus('#vw-hour'); await page.keyboard.press('End');
+ await new Promise(r=>setTimeout(r,500));
+ assert.ok((await page.$eval('[data-testid="world-time"]',e=>e.textContent)).startsWith('23:'));
+ await page.screenshot({path:'artifacts/vision-neighborhood-night.png'});
+ await page.click('.vw-world-time button:last-child');
+ assert.equal(await page.$eval('.vw-world-time button:last-child',e=>e.getAttribute('aria-pressed')),'false');
+ await page.click('.vw-world-time button:first-of-type');
+ const before=await page.$eval('[data-testid="world-time"]',e=>e.textContent);
+ await new Promise(r=>setTimeout(r,1400));
+ assert.notEqual(await page.$eval('[data-testid="world-time"]',e=>e.textContent),before);
+ await page.click('.vw-world-time button:first-of-type');
+ await page.click('.vw-world-tag');
+ assert.equal(await page.$eval('.vw-world-places button:nth-child(2)',e=>e.getAttribute('aria-pressed')),'true');
+ await page.setViewport({width:390,height:844});
+ await page.click('.vw-world-places button:first-child');
+ await new Promise(r=>setTimeout(r,400));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await page.screenshot({path:'artifacts/vision-neighborhood-mobile.png'});
+ assert.deepEqual(errors,[]);
+ console.log('PASS: site, apartment, window, night, time playback, life toggle, mobile layout; no browser errors');
+}finally{await browser.close();}

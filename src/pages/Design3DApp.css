@@ -1,73 +1,125 @@
-/* Основные стили в духе 4-solutions.ru */
-.d3d-container {
-  font-family: "Manrope", sans-serif;
-  color: var(--sand);
-  background: var(--bg-main);
+﻿/* сновные переменные стиля 4-Solutions */
+.design3d-container {
+  --bg-dark: #080808;
+  --bg-panel: #121212;
+  --bg-card: #1a1a1a;
+  --gold-primary: #d7a84b;
+  --gold-hover: #f0c565;
+  --text-main: #ffffff;
+  --text-muted: #a0a0a0;
+  --border-color: #333333;
+  --danger: #cf6679;
+  --success: #4bb543;
+  
+  font-family: 'Manrope', sans-serif;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
-/* Хедер */
-.d3d-header {
-  background: linear-gradient(135deg, rgba(215,168,75,0.15) 0%, rgba(215,168,75,0.05) 100%);
-  border-bottom: 1px solid var(--panel-border);
-  padding: 1.5rem 2rem;
-  backdrop-filter: blur(10px);
-}
-
-.d3d-logo {
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: var(--gold);
-  letter-spacing: 1px;
-  margin-bottom: 0.5rem;
-}
-
-.d3d-subtitle {
-  font-weight: 300;
-  font-size: 0.95rem;
-  color: var(--sand-muted);
-  margin-left: 10px;
-}
-
-/* Навигация */
-.d3d-nav {
+/* Header */
+.app-header {
   display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 1rem;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background: rgba(18, 18, 18, 0.95);
+  border-bottom: 1px solid var(--border-color);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
 
-.d3d-tab {
-  background: var(--panel);
-  border: 1px solid var(--panel-border);
-  color: var(--sand);
-  padding: 10px 20px;
+.logo-area h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.gold-text {
+  color: var(--gold-primary);
+}
+
+.badge {
+  background: rgba(215, 168, 75, 0.15);
+  color: var(--gold-primary);
+  padding: 0.25rem 0.75rem;
   border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  transition: all var(--transition);
+  font-size: 0.75rem;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 1px;
+  margin-left: 10px;
+  vertical-align: middle;
 }
 
-.d3d-tab:hover {
-  background: rgba(215,168,75,0.08);
-  border-color: var(--gold);
-  transform: translateY(-2px);
+.user-controls {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
 }
 
-.d3d-tab.active {
-  background: var(--gold);
-  color: var(--bg-main);
+.user-name {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* нопки общие */
+button {
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 0.5rem 1.2rem;
+  border-radius: 6px;
   font-weight: 600;
-  box-shadow: var(--shadow-gold);
-  border-color: var(--gold);
 }
 
-/* Контент */
-.d3d-content {
+.btn-outline:hover {
+  border-color: var(--gold-primary);
+  color: var(--gold-primary);
+}
+
+/* авигация (Табы) */
+.tabs-nav {
+  display: flex;
+  gap: 0;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0 2rem;
+}
+
+.tab-btn {
+  background: transparent;
+  color: var(--text-muted);
+  padding: 1.2rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+}
+
+.tab-btn:hover {
+  color: var(--text-main);
+  background: rgba(255,255,255,0.03);
+}
+
+.tab-btn.active {
+  color: var(--gold-primary);
+  border-bottom-color: var(--gold-primary);
+  background: rgba(215, 168, 75, 0.05);
+}
+
+/* онтент */
+.app-content {
   flex: 1;
   padding: 2rem;
   max-width: 1400px;
@@ -76,273 +128,315 @@
   box-sizing: border-box;
 }
 
-.d3d-panel {
-  background: var(--panel);
-  border: 1px solid var(--panel-border);
+/* анель управления (инпуты) */
+.controls-panel {
+  background: var(--bg-panel);
+  padding: 1.5rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  margin-bottom: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.room-inputs {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.room-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.room-inputs input {
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+  width: 80px;
+  font-family: inherit;
+}
+
+.room-inputs input:focus {
+  outline: none;
+  border-color: var(--gold-primary);
+}
+
+.calc-result {
+  font-weight: 700;
+  color: var(--gold-primary);
+  white-space: nowrap;
+  margin-left: 1rem;
+}
+
+.stage-filter {
+  display: flex;
+  gap: 0.5rem;
+  background: var(--bg-dark);
+  padding: 0.3rem;
   border-radius: 8px;
-  padding: 2rem;
-  box-shadow: var(--shadow-gold);
-  animation: fadeIn 0.5s ease-out;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(15px); }
-  to { opacity: 1; transform: translateY(0); }
+.stage-filter button {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: transparent;
+  font-size: 0.85rem;
 }
 
-.fade-in {
-  animation: fadeIn 0.4s ease-out;
-}
-
-h2 {
-  color: var(--gold);
-  margin-top: 0;
-  margin-bottom: 1.5rem;
-  font-size: 1.5rem;
-  font-weight: 600;
-  border-bottom: 1px solid var(--panel-border);
-  padding-bottom: 0.75rem;
-  letter-spacing: 0.5px;
+.stage-filter button.active {
+  background: var(--gold-primary);
+  color: #000;
+  font-weight: 700;
 }
 
 /* Сетка материалов */
 .materials-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
 }
 
 .material-card {
-  border: 1px solid var(--panel-border);
-  border-radius: 6px;
-  padding: 16px;
-  cursor: pointer;
-  transition: all var(--transition);
-  background: rgba(255,255,255,0.02);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s, border-color 0.2s;
 }
 
 .material-card:hover {
-  border-color: var(--gold);
-  box-shadow: var(--shadow-gold);
   transform: translateY(-4px);
-  background: rgba(215,168,75,0.05);
+  border-color: var(--gold-primary);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
 }
 
-.material-card.selected {
-  border-color: var(--gold);
-  background: rgba(215,168,75,0.1);
-  box-shadow: 0 0 0 2px rgba(215,168,75,0.3);
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
 }
 
-.material-img {
-  height: 140px;
-  border-radius: 4px;
-  margin-bottom: 14px;
-  object-fit: cover;
-  width: 100%;
-}
-
-.material-card h3 {
-  margin: 0 0 8px 0;
-  font-size: 1.05rem;
-  color: var(--sand);
-  font-weight: 600;
-}
-
-.material-cat {
-  color: var(--sand-muted);
-  font-size: 0.8rem;
-  margin: 0 0 10px 0;
+.stage-badge {
+  font-size: 0.7rem;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.material-price {
-  color: var(--gold);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
   font-weight: 700;
-  font-size: 1.15rem;
-  margin: 0;
 }
 
-/* Калькулятор */
-.calc-wrapper {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 40px;
+.stage-badge.rough { background: #444; color: #ccc; }
+.stage-badge.finish { background: rgba(215, 168, 75, 0.2); color: var(--gold-primary); }
+
+.price {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--text-main);
 }
 
-@media (max-width: 768px) {
-  .calc-wrapper {
-    grid-template-columns: 1fr;
-  }
+.material-card h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.1rem;
+  line-height: 1.4;
 }
 
-.calc-controls {
+.desc {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 1.5rem;
+  flex: 1;
+  line-height: 1.5;
+}
+
+.card-footer {
   display: flex;
-  flex-direction: column;
-  gap: 18px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+  border-top: 1px solid var(--border-color);
+  padding-top: 1rem;
 }
 
-.calc-controls label {
-  display: flex;
-  flex-direction: column;
-  font-weight: 500;
-  color: var(--sand);
+.supplier {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.btn-add {
+  background: var(--gold-primary);
+  color: #000;
+  padding: 0.6rem 1.2rem;
+  border-radius: 6px;
+  font-weight: 700;
   font-size: 0.9rem;
 }
 
-.calc-controls input {
-  margin-top: 8px;
-  padding: 12px;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid var(--panel-border);
-  border-radius: 4px;
-  color: var(--sand);
-  font-size: 1rem;
-  transition: all var(--transition);
+.btn-add:hover {
+  background: var(--gold-hover);
+  transform: scale(1.05);
 }
 
-.calc-controls input:focus {
-  outline: none;
-  border-color: var(--gold);
-  box-shadow: var(--shadow-gold);
-  background: rgba(215,168,75,0.05);
+/* Таблица сметы */
+.estimate-section h3 {
+  margin-bottom: 1.5rem;
+  font-size: 1.5rem;
+  border-left: 4px solid var(--gold-primary);
+  padding-left: 1rem;
 }
 
-.calc-controls input::placeholder {
-  color: var(--sand-muted);
-}
-
-.calc-result {
-  background: rgba(215,168,75,0.05);
-  padding: 24px;
-  border-radius: 6px;
-  border-left: 3px solid var(--gold);
-}
-
-.calc-result h3 {
-  margin-top: 0;
-  color: var(--sand);
-  font-size: 1.1rem;
-}
-
-.total-price {
-  margin-top: 20px;
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--gold);
-  padding-top: 18px;
-  border-top: 1px solid var(--panel-border);
-}
-
-/* Таблица сравнения */
-.comparison-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 15px;
-}
-
-.comparison-table th,
-.comparison-table td {
-  padding: 14px 16px;
-  text-align: left;
-  border-bottom: 1px solid var(--panel-border);
-}
-
-.comparison-table th {
-  background: rgba(215,168,75,0.08);
-  color: var(--gold);
-  font-weight: 600;
-  text-transform: uppercase;
-  font-size: 0.8rem;
-  letter-spacing: 0.8px;
-}
-
-.comparison-table tr:hover {
-  background: rgba(215,168,75,0.05);
-}
-
-.comparison-table .highlight {
-  font-weight: 700;
-  color: var(--gold);
-  font-size: 1.1rem;
-}
-
-/* Пустое состояние */
 .empty-state {
   text-align: center;
-  padding: 50px;
-  color: var(--sand-muted);
-  font-style: italic;
-  background: rgba(255,255,255,0.02);
-  border-radius: 6px;
-  border: 1px dashed var(--panel-border);
+  padding: 4rem;
+  color: var(--text-muted);
+  background: var(--bg-panel);
+  border-radius: 12px;
+  border: 1px dashed var(--border-color);
 }
 
-/* Проект */
-.project-summary {
-  line-height: 1.9;
-  font-size: 1rem;
-  color: var(--sand);
+.estimate-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-panel);
+  border-radius: 12px;
+  overflow: hidden;
 }
 
-.status-badge {
-  background: rgba(215,168,75,0.2);
-  color: var(--gold);
-  padding: 6px 14px;
-  border-radius: 20px;
+.estimate-table th, .estimate-table td {
+  padding: 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.estimate-table th {
+  background: rgba(255,255,255,0.05);
+  color: var(--gold-primary);
+  font-weight: 600;
+  text-transform: uppercase;
   font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
   letter-spacing: 0.5px;
-  border: 1px solid var(--panel-border);
 }
 
-.btn-primary {
-  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-soft) 100%);
-  color: var(--bg-main);
-  border: none;
-  padding: 14px 32px;
+.estimate-table tr:last-child td {
+  border-bottom: none;
+}
+
+.estimate-table tr:hover td {
+  background: rgba(255,255,255,0.02);
+}
+
+.qty-control {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  background: var(--bg-dark);
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  width: fit-content;
+}
+
+.qty-control button {
+  background: transparent;
+  color: var(--text-main);
+  font-weight: bold;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 4px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  margin-top: 24px;
-  transition: all var(--transition);
-  box-shadow: var(--shadow-gold);
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
 }
 
-.btn-primary:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 0 32px rgba(215,168,75,0.25);
+.qty-control button:hover {
+  background: var(--border-color);
 }
 
-/* Адаптив */
+.total-cell {
+  font-weight: 700;
+  color: var(--gold-primary);
+}
+
+.btn-remove {
+  color: var(--danger);
+  background: transparent;
+  font-size: 1.2rem;
+  opacity: 0.6;
+}
+
+.btn-remove:hover {
+  opacity: 1;
+  transform: scale(1.2);
+}
+
+tfoot td {
+  border-top: 2px solid var(--border-color);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.grand-total {
+  color: var(--gold-primary);
+  font-size: 1.3rem;
+}
+
+.text-right {
+  text-align: right;
+}
+
+/* аглушки */
+.placeholder-section {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--text-muted);
+}
+
+.mock-3d {
+  margin-top: 2rem;
+  height: 400px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--bg-panel),
+    var(--bg-panel) 10px,
+    var(--bg-card) 10px,
+    var(--bg-card) 20px
+  );
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cube-placeholder {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--border-color);
+  letter-spacing: 5px;
+}
+
+/* даптив */
 @media (max-width: 768px) {
-  .d3d-header {
-    padding: 1.25rem;
-  }
-  
-  .d3d-nav {
-    gap: 8px;
-  }
-  
-  .d3d-tab {
-    padding: 8px 14px;
-    font-size: 0.8rem;
-  }
-  
-  .d3d-content {
-    padding: 1.25rem;
-  }
-  
-  .materials-grid {
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  }
-  
-  .calc-wrapper {
-    gap: 24px;
-  }
+  .app-header { flex-direction: column; gap: 1rem; padding: 1rem; }
+  .tabs-nav { overflow-x: auto; padding: 0 1rem; }
+  .tab-btn { padding: 1rem; white-space: nowrap; }
+  .controls-panel { flex-direction: column; align-items: stretch; }
+  .room-inputs { flex-direction: column; align-items: stretch; }
+  .room-inputs input { width: 100%; box-sizing: border-box; }
+  .calc-result { margin-left: 0; margin-top: 1rem; }
+  .estimate-table { font-size: 0.85rem; }
+  .estimate-table th, .estimate-table td { padding: 0.5rem; }
 }

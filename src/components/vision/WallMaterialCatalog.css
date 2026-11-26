@@ -1,0 +1,48 @@
+.wmc { display:grid; gap:10px; padding:14px; background:#20282a; border:1px solid #667068; border-radius:14px; color:#f5eee1; }
+.wmc header,.wmc footer,.wmc-color { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.wmc h3 { margin:4px 0 0; font-size:17px; }
+.wmc small,.wmc-note { color:#c2c7bf; font-size:12px; }
+.wmc-note { margin:0; line-height:1.4; }
+.wmc-search { display:flex; align-items:center; gap:8px; background:#151c1d; border:1px solid #667068; padding:0 8px; border-radius:8px; }
+.wmc-search input { min-width:0; width:100%; min-height:40px; background:transparent; border:0; color:inherit; font:inherit; }
+.wmc-options { display:flex; flex-wrap:wrap; gap:5px; }
+.wmc-options button,.wmc-grid button { border:1px solid #69736d; border-radius:8px; background:#263033; color:inherit; padding:6px 8px; font-size:12px; }
+.wmc [aria-pressed=true] { border-color:#e8b975; background:#4a3b2b; }
+.wmc :focus-visible { outline:2px solid #efc582; outline-offset:2px; }
+.wmc-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; max-height:205px; overflow:auto; padding:2px; }
+.wmc-grid button { display:grid; align-content:start; gap:5px; text-align:left; padding:5px; }
+.wmc-grid canvas { display:block; width:100%; height:64px; border-radius:4px; }
+.wmc-color { font-size:12px; }
+.wmc-color input { background:transparent; border:0; width:42px; height:30px; }
+.wmc-launch { width:100%; justify-content:center; margin:8px 0; }
+.wmc-wall-tabs { margin:0 0 14px; }
+.wmc-wall-tabs button { flex:1; padding-inline:5px; }
+.wmc-wall-heading > div { min-width:0; flex:1; }
+.wmc-wall-heading h2 { overflow-wrap:anywhere; }
+.wmc-wall-heading > button { flex:none; }
+.wmc-wall-section h3 { font-size:15px; }
+.wmc-construction-actions { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }
+.wmc-layer-preview { margin:12px 0; border:1px solid #667068; border-radius:10px; overflow:hidden; }
+.wmc-layer-preview > div { height:220px; }
+.wmc-layer-preview figcaption { padding:8px; color:#c2c7bf; font-size:11px; }
+.wmc-layer-list { list-style:none; margin:10px 0; padding:0; }
+.wmc-layer-list li { display:flex; justify-content:space-between; gap:8px; padding:8px; border-bottom:1px solid #667068; font-size:12px; }
+.wmc-layer-list strong { white-space:nowrap; }
+.wmc-current { display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:9px; padding:9px; margin:8px 0; border:1px solid #667068; border-radius:10px; }
+.wmc-current i { width:36px; height:40px; border-radius:6px; }
+.wmc-current strong,.wmc-current small { display:block; overflow-wrap:anywhere; }
+.wmc-current small { color:#c2c7bf; font-size:11px; }
+.wmc-current strong { font-size:13px; margin:2px 0; }
+.wmc-shades { min-width:0; margin:0; padding:8px; border:1px solid #667068; border-radius:8px; }
+.wmc-shades legend { padding:0 4px; font-size:12px; }
+.wmc-shades .wf-colors { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.vw-inspector-content:has(> .wmc) > :not(.wmc) { display:none; }
+@media(max-width:700px) {
+  .vw-studio .vw-inspector.is-open:has(.wmc),.vw-studio.vw-tour-mode .vw-inspector.is-open:has(.wmc) { max-height:65%; }
+  .wmc-grid { max-height:130px; }
+  .wmc-options button { min-height:34px; }
+}
+.vw-field.vw-bench-assembly-picker { margin:0 0 16px; }
+.vw-field.vw-bench-assembly-picker > span { font-size:12px; }
+.vw-field.vw-bench-assembly-picker > select { min-height:42px; font-size:13px; }
+.vw-bench-floor-summary h2 { margin:0 0 6px; font-size:16px; }

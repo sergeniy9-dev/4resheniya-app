@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { electricalRouteSegmentDiagnostics, suggestElectricalRouteSegmentRepair, applyElectricalRouteSegmentRepair } from '../src/components/vision/electricalModel.js';
+const geometry={height:3,walls:[{id:'wall',x1:2,z1:0,x2:2,z2:4,thickness:.2}],openings:[]};
+const route={id:'test',kind:'cable',points:[[1,1,2],[3,1,2]]};
+const project={geometry,routes:[route],devices:[]};
+assert.equal(electricalRouteSegmentDiagnostics(project,route,0).conflicts.length,1);
+assert.equal(electricalRouteSegmentDiagnostics(project,{...route,points:[[1,4,2],[3,4,2]]},0).conflicts.length,0);
+const suggestion=suggestElectricalRouteSegmentRepair(project,route,0);
+assert.deepEqual(suggestion[0],route.points[0]);
+assert.deepEqual(suggestion.at(-1),route.points.at(-1));
+assert.ok(suggestion.slice(0,-1).every((_,i)=>!electricalRouteSegmentDiagnostics(project,{points:suggestion},i).conflicts.length));
+assert.throws(()=>applyElectricalRouteSegmentRepair(project,'test',0,[[0,1,2],[3,1,2]]),/Концы/);
+assert.throws(()=>applyElectricalRouteSegmentRepair(project,'test',0,route.points),/пересекает/);
+console.log('PASS repair: endpoints preserved, collision-free candidate, stale and conflicting replacements rejected, wall height respected');

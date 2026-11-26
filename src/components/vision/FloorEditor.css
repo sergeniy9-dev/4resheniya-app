@@ -1,0 +1,24 @@
+.fe-svg { background:#eef3f3; }
+.fe-room { cursor:pointer; }
+.fe-room polygon { transition:filter .14s ease,stroke-width .14s ease; }
+.fe-room:hover polygon { filter:brightness(1.08); }
+.fe-room text { fill:#29444f; font:600 .13px Inter,system-ui,sans-serif; pointer-events:none; paint-order:stroke; stroke:#eef3f3; stroke-width:.035px; }
+.fe-room text tspan:last-child { font-size:.1px; font-weight:500; }
+.fe-heating { fill:none; stroke:#ef783d; stroke-width:.055; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; filter:drop-shadow(0 0 .025px #fff); }
+.fe-preview { position:relative; flex:0 0 220px; height:220px; border-bottom:1px solid #34444e; background:#17242b; }
+.fe-preview canvas { touch-action:none; }
+.fe-preview > span { position:absolute; left:10px; bottom:9px; padding:4px 7px; border-radius:4px; background:#122028dc; color:#a9bec8; font-size:9px; pointer-events:none; }
+.fe-dialog .floor-inspector { padding:0; border:0; background:transparent; }
+.fe-dialog .floor-inspector__primary { margin:14px 0; padding:12px; border:1px solid #5f563f; border-radius:8px; background:#282a25; }
+.fe-dialog .floor-inspector__tile-presets { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:8px 0 12px; }
+.fe-dialog .floor-inspector__tile-presets .vw-button { justify-content:center; margin:0; }
+.fe-baseboard { margin-top:20px; padding-top:18px; border-top:1px solid #34444e; }
+.fe-baseboard__heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.fe-baseboard__heading span { color:#91aab9; font-size:9px; letter-spacing:.08em; text-transform:uppercase; }
+.fe-baseboard__heading h3 { margin:3px 0 0; font-size:17px; }
+.fe-baseboard__heading button { border:0; background:transparent; color:#e0a99c; font-size:10px; }
+.fe-baseboard .pe-field { margin:9px 0; }
+.fe-baseboard__checks { display:grid; gap:8px; margin:12px 0; color:#b8cbd4; font-size:10px; }
+.fe-baseboard__checks input { accent-color:#d5b276; }
+.fe-baseboard__led { margin:12px 0; padding:10px; border:1px solid #675838; border-radius:7px; background:#29291f; }
+.fe-baseboard > p { color:#91aab9; font-size:9px; line-height:1.6; }

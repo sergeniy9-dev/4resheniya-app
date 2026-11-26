@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {calculateClimate,climateDraft,rebindClimate,validateClimate,climateReportRows} from '../src/components/vision/climateModel.js';
+import {createClimateBenchmark,addClimateBenchmark} from '../src/components/vision/climateBenchmark.js';
+import {createWorkspace,restoreWorkspace,duplicateProject,mergeWorkspaceCopies,WORKSPACE_VERSION} from '../src/components/vision/workspaceModel.js';
+import {doorLeaf,leafBlocksPoint} from '../src/components/vision/doorOperation.js';
+import {setDoorAngle,doorPoseIssues} from '../src/components/vision/doorCommands.js';
+import {equipmentPlacement} from '../src/components/vision/equipmentModel.js';
+import {moveFirstPerson} from '../src/components/vision/firstPersonNavigation.js';
+import {createRoomRegistry} from '../src/components/vision/roomIdentity.js';
+import {quantitiesCsv,projectReportHtml} from '../src/components/vision/projectOutputs.js';
+const near=(a,b,t=1e-6)=>assert.ok(Math.abs(a-b)<t,`${a} != ${b}`);
+const wall=(id,x1,z1,x2,z2)=>({id,x1,z1,x2,z2,thickness:.12,type:'partition',material:'gkl'});
+const geometry={height:3,walls:[wall('n',0,0,8,0),wall('e',8,0,8,4),wall('s',8,4,0,4),wall('w',0,4,0,0),wall('mid',4,0,4,4)],openings:[{id:'door',wallId:'mid',type:'door',position:1.5,width:1,height:2,sillHeight:0,hingeSide:'start',swingSide:1}]};
+// Use an available material from the real catalogue.
+geometry.walls.forEach(w=>w.material='drywall');
+const p={name:'Air QA',geometry,roomRegistry:createRoomRegistry(geometry),equipment:[],routes:[],devices:[],ceilings:[],baseboards:[],surfaceFinishes:[],electricalCircuits:[],floorHeatingZones:[],waterProtection:null};
+p.climate=climateDraft(p);const c=p.climate;c.air={densityKgM3:1.2,cpJkgK:1000,outsideC:0,maxPressurePa:1000,source:'QA explicit properties'};
+c.rooms=c.rooms.map((r,i)=>({...r,supplyM3h:i===0?100:0,exhaustM3h:i===1?100:0,supplyC:i===0?20:null,heatLossWPerK:20,heatGainW:400,source:'QA design loads'}));
+c.doors=c.doors.map(d=>({...d,angleDeg:90,cd:.6,closedAreaM2:.008,source:'QA orifice, not a product'}));
+const snapshot=JSON.stringify(p),open=calculateClimate(p);assert.equal(open.status,'calculated');assert.equal(JSON.stringify(p),snapshot,'read only');
+near(open.doors[0].flowM3h,100);near(Math.abs(open.doors[0].pressureDifferencePa),1.2/2*(100/3600/(.6*2))**2);
+for(const r of open.rooms){near(r.temperatureC,20);near(r.massResidualM3h,0);near(r.energyResidualW,0);}
+const closed=structuredClone(p);closed.climate=setDoorAngle(closed,'door',0);const shut=calculateClimate(closed);assert.equal(shut.status,'calculated');near(shut.doors[0].flowM3h,100);assert.ok(Math.abs(shut.doors[0].pressureDifferencePa)>Math.abs(open.doors[0].pressureDifferencePa)*1000);
+closed.climate.doors[0].closedAreaM2=0;assert.equal(calculateClimate(closed).status,'infeasible','No invented leakage');
+closed.climate.doors[0].closedAreaM2=.008;closed.climate.air.maxPressurePa=1;assert.equal(calculateClimate(closed).status,'infeasible','Not a fan capable of infinite pressure');
+const mutate=fn=>{const q=structuredClone(p);fn(q);return calculateClimate(q);};
+assert.equal(mutate(q=>q.climate.rooms[0].supplyM3h=null).status,'incomplete');
+assert.equal(mutate(q=>q.climate.rooms[0].source='').status,'incomplete');
+assert.equal(mutate(q=>q.climate.rooms[1].exhaustM3h=90).status,'infeasible');
+assert.equal(mutate(q=>q.climate.doors=[]).status,'incomplete');
+assert.equal(mutate(q=>q.geometry.openings[0].position+=.1).status,'incomplete');
+assert.equal(mutate(q=>q.climate.rooms[0].roomId='missing').status,'incomplete');
+assert.equal(mutate(q=>q.climate.air.cpJkgK=NaN).status,'invalid');
+assert.equal(mutate(q=>q.climate.rooms[0].heatGainW=-100).status,'calculated','Explicit negative convective cooling is allowed');
+const stale=structuredClone(p);stale.geometry.openings[0].position+=.1;stale.climate=rebindClimate(stale);assert.equal(calculateClimate(stale).status,'incomplete');assert.ok(stale.climate.rooms.every(r=>r.source===''));stale.climate.rooms.forEach(r=>r.source='Reviewed QA loads');stale.climate.doors.forEach(d=>d.source='Reviewed QA opening');assert.equal(calculateClimate(stale).status,'calculated');
+assert.equal(mutate(q=>{q.climate.rooms.forEach(r=>{r.supplyM3h=0;r.exhaustM3h=0;r.heatLossWPerK=0;r.heatGainW=0;});}).status,'undetermined');
+const reverse=mutate(q=>{q.climate.rooms[0].exhaustM3h=100;q.climate.rooms[0].supplyM3h=0;q.climate.rooms[1].exhaustM3h=0;q.climate.rooms[1].supplyM3h=100;q.climate.rooms[1].supplyC=20;});assert.equal(reverse.status,'calculated');assert.equal(reverse.doors[0].fromRoomId,c.rooms[1].roomId);
+assert.throws(()=>validateClimate({...c,rooms:[c.rooms[0],c.rooms[0]]}));assert.throws(()=>validateClimate({...c,doors:[{...c.doors[0],angleDeg:91}]}));
+const leaf=doorLeaf({...geometry,climate:c},'door',0);assert.ok(leafBlocksPoint(leaf,4,2));assert.equal(leafBlocksPoint(doorLeaf(geometry,'door',90),4,2),false);
+const plan={...geometry,climate:closed.climate};const blocked=moveFirstPerson(plan,{x:-1,z:0},{x:2,z:0});assert.ok(blocked.x<0);plan.climate=c;const through=moveFirstPerson(plan,{x:-1,z:0},{x:2,z:0});assert.ok(through.x>.8);
+assert.throws(()=>setDoorAngle(p,'door',0,{x:4,z:2}),/наблюдателя/);
+assert.equal(equipmentPlacement(p,{id:'place-qa',type:'sofa',position:[3.5,0,1.5],size:[.5,.5,.5],rotation:0}).valid,false,'Furniture cannot be committed into an open physical leaf');
+const obstacle=structuredClone(p);obstacle.equipment=[{id:'sofa',type:'sofa',name:'Софа QA',position:[3.6,0,1.5],size:[1,.8,.8],rotation:0}];assert.ok(doorPoseIssues(obstacle,'door',90).length);assert.throws(()=>setDoorAngle({...obstacle,climate:{...c,doors:c.doors.map(d=>({...d,angleDeg:0}))}},'door',90));
+for(const hingeSide of ['start','end'])for(const swingSide of [-1,1]){const g=structuredClone(geometry);Object.assign(g.openings[0],{hingeSide,swingSide});const l=doorLeaf(g,'door',90);near(Math.hypot(l.b.x-l.a.x,l.b.z-l.a.z),.99);}
+let w=createWorkspace();w.projects.air=createClimateBenchmark();w.activePlanId='air';const saved=JSON.stringify(w),reload=restoreWorkspace(saved);assert.equal(calculateClimate(reload.projects.air).status,'calculated');assert.deepEqual(reload.projects.air.climate,w.projects.air.climate);
+const copy=duplicateProject(reload,'air');assert.equal(calculateClimate(copy.projects[copy.activePlanId]).status,'calculated');const imported=mergeWorkspaceCopies(createWorkspace(),reload);assert.ok(Object.values(imported.projects).some(p=>p.climate&&calculateClimate(p).status==='calculated'));
+assert.equal(createWorkspace().projects['vision-benchmark-86'].climate,undefined,'Old benchmark not rewritten');
+const old=createWorkspace();old.version=9;assert.equal(restoreWorkspace(JSON.stringify(old)).version,WORKSPACE_VERSION);
+const newBench=addClimateBenchmark(w);assert.equal(JSON.stringify(w),saved);assert.equal(newBench.projects.air,w.projects.air);assert.notEqual(newBench.activePlanId,'air');
+const bench=newBench.projects[newBench.activePlanId],before=calculateClimate(bench);bench.climate=setDoorAngle(bench,'b86-door-bath',0);const after=calculateClimate(bench);assert.equal(after.status,'calculated');assert.ok(Math.abs(after.doors.find(d=>d.openingId==='b86-door-bath').pressureDifferencePa)>Math.abs(before.doors.find(d=>d.openingId==='b86-door-bath').pressureDifferencePa));
+const energy=after.rooms.reduce((s,r)=>s+r.heatGainW-r.lossW+1.2*1005*(r.supplyM3h*(r.supplyC??0)-r.exhaustM3h*r.temperatureC)/3600,0);near(energy,0,1e-4);
+for(const r of after.rooms){near(r.massResidualM3h,0,1e-4);near(r.energyResidualW,0,1e-4);}
+assert.ok(climateReportRows(bench).length>10);assert.match(quantitiesCsv(bench),/Переток двери/);assert.match(projectReportHtml(bench),/Воздух и тепло/);bench.climate.air.source='<img src=x onerror=alert(1)>';assert.match(projectReportHtml(bench),/&lt;img/);
+console.log('PASS climate: analytical orifice, mass+energy conservation, closed/zero-leak/pressure-limit, missing/stale/null inputs, independent sources, shared physical doors+walk collision, safe rotation, persistence/copy/import/reports and isolated benchmark');

@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {createWorkspace,restoreWorkspace} from '../src/components/vision/workspaceModel.js';
+import {editServiceRoute} from '../src/components/vision/servicesModel.js';
+import {editElectricalRoute} from '../src/components/vision/electricalModel.js';
+import {validateInstallationSections,setInstallationSection,installationSectionIndex} from '../src/components/vision/routeInstallation.js';
+import {reviewRoute} from '../src/components/vision/routeReview.js';
+const workspace=createWorkspace(), id='vision-benchmark-86';
+let project=workspace.projects[id];
+const before=JSON.stringify(project);
+for(const [kind,edit] of [['pipe-cws',editServiceRoute],['cable',editElectricalRoute]]) {
+  const route=project.routes.find(r=>r.kind===kind);
+  const installationSections=setInstallationSection(route,0,{method:'penetration',depthMm:30,widthMm:50,note:'Требуется согласование'});
+  project=edit(project,route.id,{installationSections});
+  const updated=project.routes.find(r=>r.id===route.id);
+  assert.equal(installationSectionIndex(updated,updated.installationSections[0]),0);
+  installationSections[0].start[0]+=100;
+  assert.notDeepEqual(updated.installationSections[0].start,installationSections[0].start);
+  const moved={...updated,points:updated.points.map((p,i)=>i===0?[p[0]+.01,p[1],p[2]]:p)};
+  assert.equal(installationSectionIndex(moved,updated.installationSections[0]),-1);
+  assert(reviewRoute(project,moved).review.some(s=>s.includes('потеряли привязку')));
+  assert.throws(()=>edit(project,route.id,{installationSections:[{...updated.installationSections[0],depthMm:-1}]}));
+}
+assert.equal(JSON.stringify(workspace.projects[id]),before);
+workspace.projects[id]=project;
+const loaded=restoreWorkspace(JSON.stringify(workspace)).projects[id];
+for(const route of project.routes.filter(r=>r.installationSections)) assert.deepEqual(loaded.routes.find(r=>r.id===route.id).installationSections,route.installationSections);
+const section=project.routes.find(r=>r.installationSections).installationSections[0];
+for(const patch of [{method:'invented'},{widthMm:Infinity},{note:'x'.repeat(501)},{end:section.start}]) assert.throws(()=>validateInstallationSections([{...section,...patch}]));
+assert.throws(()=>validateInstallationSections([section,section]));
+const invalid=structuredClone(workspace);
+invalid.projects[id].routes.find(r=>r.installationSections).installationSections[0].method='invalid';
+assert.throws(()=>restoreWorkspace(JSON.stringify(invalid)));
+const crossing={id:'crossing',kind:'pipe-cws',points:[[-1,1,0],[1,1,0]]};
+crossing.installationSections=setInstallationSection(crossing,0,{method:'penetration',depthMm:20,widthMm:100,note:'Описание не является разрешением'});
+const fixture={geometry:{walls:[{id:'wall',start:[0,-1],end:[0,1],height:3,thickness:.2,openings:[]}]},equipment:[]};
+assert(reviewRoute(fixture,crossing).review.some(s=>s.includes('пересечение стены')));
+console.log('PASS installation sections: both editors models, roundtrip, immutability, stale geometry, invalid import, crossing remains review');

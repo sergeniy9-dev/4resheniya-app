@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import {createWorkspace,restoreWorkspace,createEmptyProject,duplicateProject,mergeWorkspaceCopies,STORAGE_KEY,WORKSPACE_VERSION} from '../src/components/vision/workspaceModel.js';
+import {saveWorkspaceSafely,PREVIOUS_KEY,RECOVERY_KEY,readPreviousWorkspace} from '../src/components/vision/projectStorage.js';
+import {defaultFinishes,defaultReview} from '../src/components/vision/projectWorkflow.js';
+import {createServiceRoute} from '../src/components/vision/servicesModel.js';
+import {floorPlans} from '../src/data/floorPlans.js';
+const initial=restoreWorkspace(JSON.stringify(createWorkspace())), initialText=JSON.stringify(initial);
+let w=createEmptyProject(initial,{name:'Тест',width:6,depth:5,height:2.7});
+const id=w.activePlanId;
+assert.equal(Object.keys(w.projects).length,Object.keys(initial.projects).length+1);
+assert.equal(JSON.stringify(initial),initialText);
+assert.equal(w.projects[id].routes.length,0);
+w.projects[id]=createServiceRoute(w.projects[id],'pipe-sewer',[[.5,.2,.5],[3,.1,.5]],'service-test');
+w.projects[id].finishes=defaultFinishes();
+w.projects[id].review=defaultReview();
+w.projects[id].review[0].note='Проверка';
+// Current restoration supplies optional empty arrays; test a canonical roundtrip.
+w=restoreWorkspace(JSON.stringify(w));
+assert.deepEqual(restoreWorkspace(JSON.stringify(w)),w);
+const copied=duplicateProject(w,id);
+assert.notEqual(copied.activePlanId,id);
+assert.deepEqual(copied.projects[copied.activePlanId].routes,w.projects[id].routes);
+copied.projects[copied.activePlanId].routes[0].points[0][0]=1;
+assert.equal(w.projects[id].routes[0].points[0][0],.5);
+const subset={version:WORKSPACE_VERSION,activePlanId:id,projects:{[id]:w.projects[id]}};
+const merged=mergeWorkspaceCopies(w,subset);
+assert.equal(Object.keys(merged.projects).length,Object.keys(w.projects).length+Object.keys(restoreWorkspace(JSON.stringify(subset)).projects).length);
+assert.deepEqual(merged.projects[id],w.projects[id]);
+assert.notEqual(merged.projects[merged.activePlanId],w.projects[id]);
+assert.deepEqual(merged.projects[merged.activePlanId].finishes,w.projects[id].finishes);
+const makeStore=()=>{const data=new Map();return{getItem:key=>data.has(key)?data.get(key):null,setItem:(key,value)=>data.set(key,value),data};};
+const storage=makeStore();
+saveWorkspaceSafely(storage,initial);
+saveWorkspaceSafely(storage,w);
+assert.deepEqual(readPreviousWorkspace(storage),initial);
+assert.deepEqual(restoreWorkspace(storage.getItem(STORAGE_KEY)),w);
+const stablePrevious=storage.getItem(PREVIOUS_KEY);
+saveWorkspaceSafely(storage,w);
+assert.equal(storage.getItem(PREVIOUS_KEY),stablePrevious,'No-op save retains the prior revision');
+for(const failKey of [PREVIOUS_KEY,STORAGE_KEY]){
+const fail=makeStore();fail.setItem(STORAGE_KEY,initialText);const set=fail.setItem;
+fail.setItem=(key,value)=>{if(key===failKey)throw Error('QuotaExceeded');set(key,value)};
+assert.throws(()=>saveWorkspaceSafely(fail,w),/QuotaExceeded/);
+assert.equal(fail.getItem(STORAGE_KEY),initialText,'A failed save must preserve the last main save');
+}
+const damaged=makeStore();damaged.setItem(STORAGE_KEY,'broken-json');
+saveWorkspaceSafely(damaged,w);
+assert.equal(damaged.getItem(RECOVERY_KEY),'broken-json');
+damaged.setItem(STORAGE_KEY,'second-broken');
+saveWorkspaceSafely(damaged,w);
+assert.equal(damaged.getItem(RECOVERY_KEY),'broken-json');
+const failRecovery=makeStore();failRecovery.setItem(STORAGE_KEY,'original-broken');
+const setRecovery=failRecovery.setItem;
+failRecovery.setItem=(key,value)=>{if(key===RECOVERY_KEY)throw Error('QuotaExceeded');setRecovery(key,value)};
+assert.throws(()=>saveWorkspaceSafely(failRecovery,w));
+assert.equal(failRecovery.getItem(STORAGE_KEY),'original-broken');
+for(const version of [1,2,3]){
+const old=createWorkspace();old.version=version;
+// Historical libraries only contained the two original floor plans.
+old.projects=Object.fromEntries(Object.entries(old.projects).filter(([id])=>floorPlans.some(plan=>plan.id===id)));
+old.activePlanId=floorPlans[0].id;
+if(version===1)for(const p of Object.values(old.projects))delete p.geometry;
+if(version<3)for(const p of Object.values(old.projects))delete p.devices;
+const restoredOld=restoreWorkspace(JSON.stringify(old));
+for(const plan of floorPlans)assert.deepEqual(restoredOld.projects[plan.id].geometry,initial.projects[plan.id].geometry);
+const canonicalOld=restoreWorkspace(JSON.stringify(restoredOld));
+assert.deepEqual(restoreWorkspace(JSON.stringify(canonicalOld)),canonicalOld);
+}
+assert.throws(()=>restoreWorkspace('{"version":4,"activePlanId":"__proto__","projects":{"__proto__":{}}}'));
+assert.throws(()=>restoreWorkspace('{"version":4,"projects":{}}'));
+const bad=structuredClone(w);bad.projects[id].finishes.floor.color='url(javascript:x)';
+assert.throws(()=>restoreWorkspace(JSON.stringify(bad)));
+let capacity=w;while(Object.keys(capacity.projects).length<20)capacity=duplicateProject(capacity,id);
+assert.throws(()=>duplicateProject(capacity,id));
+assert.throws(()=>mergeWorkspaceCopies(capacity,subset));
+assert.equal(storage.getItem(STORAGE_KEY),JSON.stringify(restoreWorkspace(JSON.stringify(w))));
+console.log('PASS library: new projects, deep copies, non-destructive import, v1-v4, services/finishes/review, previous save, corrupt recovery, quota failures, unsafe input and capacity');

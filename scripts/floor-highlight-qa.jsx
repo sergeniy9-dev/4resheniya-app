@@ -1,0 +1,6 @@
+import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {Canvas,useThree} from '@react-three/fiber';
+import RoomFloorSurfaces from '../src/components/vision/RoomFloorSurfaces.jsx';
+const room={id:'room',surfaceId:'floor:room',name:'Комната QA',area:9,contour:[{x:0,z:0},{x:3,z:0},{x:3,z:3},{x:0,z:3}]};
+function Probe(){const {scene}=useThree();window.floorHighlightProbe=()=>{const result={lines:0,faces:[]};scene.traverse(o=>{if(o.type==='Line2')result.lines++;if(o.geometry?.type==='ShapeGeometry')result.faces.push({color:o.material.color.getHexString(),emissive:o.material.emissive.getHexString(),receivesShadow:o.receiveShadow});});return result;};return null;}
+function App(){const [picked,setPicked]=useState(false);return <><button data-testid="qa-floor-pick" onClick={()=>setPicked(p=>!p)}>Выбрать пол</button><div style={{height:600}}><Canvas shadows camera={{position:[4,4,4]}}><ambientLight intensity={1}/><RoomFloorSurfaces rooms={[room]} finishes={[{surfaceId:room.surfaceId,covering:'tile'}]} selection={picked?{type:'floor',id:room.surfaceId}:null} onSelect={()=>setPicked(true)}/><Probe/></Canvas></div></>;}
+createRoot(document.getElementById('root')).render(<App/>);

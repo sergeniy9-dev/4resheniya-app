@@ -1,0 +1,49 @@
+.pc-panel {display:flex;flex-direction:column;gap:15px;min-width:0;color:var(--vw-text);font-size:12px;}
+.pc-panel h2,.pc-panel h3,.pc-panel p {margin:0;}
+.pc-panel p {line-height:1.55;}
+.pc-panel small {font-size:10px;line-height:1.5;color:var(--vw-muted);}
+.pc-panel button,.pc-panel select {font:inherit;}
+.pc-panel button:focus-visible,.pc-panel select:focus-visible {outline:2px solid #d8b779;outline-offset:3px;}
+.pc-panel button:disabled {opacity:.45;cursor:not-allowed;}
+.pc-heading {display:flex;gap:10px;align-items:center;}
+.pc-heading>svg {color:#d8b779;flex-shrink:0;}
+.pc-heading h2 {font-size:18px;margin-top:4px;}
+.pc-heading small {font-size:9px;letter-spacing:.8px;}
+.pc-modes {display:flex;padding:4px;gap:3px;border-radius:10px;background:#0f191e;border:1px solid #ffffff14;}
+.pc-modes button {display:flex;align-items:center;justify-content:center;gap:5px;flex:1;padding:9px 2px;border:0;border-radius:7px;color:var(--vw-muted);background:transparent;}
+.pc-modes button[aria-pressed=true] {background:#695638;color:#ffe6b1;}
+.pc-selection,.pc-note,.pc-endpoint,.pc-port,.pc-system-summary {padding:13px;border:1px solid #ffffff1b;border-radius:10px;background:#ffffff04;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere;}
+.pc-selection h3 {font-size:16px;line-height:1.35;}
+.pc-selection p,.pc-note p,.pc-endpoint p,.pc-port p,.pc-muted,.pc-installations p {color:var(--vw-muted);font-size:11px;}
+.pc-note {background:#bc96540b;border-color:#bc965433;}
+.pc-panel .vw-button {display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%;white-space:normal;line-height:1.4;}
+.pc-section {display:flex;flex-direction:column;gap:9px;padding-top:14px;border-top:1px solid #ffffff14;min-width:0;}
+.pc-section h3,.pc-section summary {font-size:12px;font-weight:600;}
+.pc-section h3 span,.pc-section summary span {color:#d8b779;float:right;font-size:11px;}
+.pc-section summary {cursor:pointer;padding-bottom:8px;}
+.pc-section .pc-muted {margin-bottom:8px;}
+.pc-link {display:flex;align-items:center;gap:8px;justify-content:space-between;text-align:left;width:100%;padding:11px;border:1px solid #ffffff19;background:#1d2b32;border-radius:8px;color:var(--vw-text);margin-bottom:5px;min-width:0;}
+.pc-link>span {display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere;min-width:0;}
+.pc-link>svg {flex-shrink:0;color:#d8b779;}
+.pc-link:hover:not(:disabled) {background:#293a42;border-color:#bc96546b;}
+.pc-port header,.pc-installations header {display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;}
+.pc-badge {font-size:9px;font-style:normal;padding:4px 6px;border-radius:5px;background:#ffffff0a;color:#afbec7;width:fit-content;line-height:1.3;}
+.pc-badge[data-state=connected],.pc-badge[data-state=declared] {background:#6ba18b18;color:#aad0bf;}
+.pc-badge[data-state=invalid],.pc-badge[data-state=conflict] {background:#ec81751a;color:#f5aca4;}
+.pc-badge[data-state=stale],.pc-badge[data-state=nearby],.pc-badge[data-state=missing] {background:#ddb16c17;color:#dfbe86;}
+.pc-system-link {display:flex;align-items:center;gap:8px;padding:11px;border:1px solid #bc965439;border-radius:8px;background:#bc965409;color:#ecd4a8;text-align:left;}
+.pc-system-link span {flex:1;}
+.pc-system-link i {width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.pc-system-select {display:flex;flex-direction:column;gap:8px;font-size:11px;color:var(--vw-muted);}
+.pc-system-select select {padding:11px 8px;border:1px solid #405865;border-radius:8px;background:#102028;color:#ecf1f1;width:100%;min-width:0;}
+.pc-system-summary {border-left:3px solid var(--pc-system);background:#ffffff04;}
+.pc-system-summary>strong {font-size:24px;color:var(--pc-system);font-weight:500;}
+.pc-show {background:#665438!important;border-color:#ad9162!important;color:#ffe9c5!important;}
+.pc-restore {background:transparent;border:0;color:#e0c38f;text-decoration:underline;text-underline-offset:4px;padding:3px;}
+.pc-installations article {margin:8px 0;padding:12px;border:1px solid #ffffff18;border-radius:8px;display:flex;flex-direction:column;gap:9px;overflow-wrap:anywhere;}
+.vw-tabs.vw-tabs-with-context {display:flex;gap:0;}
+.vw-tabs.vw-tabs-with-context button {flex:1;min-width:0;font-size:10px;padding:13px 4px;}
+.vw-tabs.vw-tabs-with-context button small {margin-left:3px;}
+.vw-context-entry {margin-bottom:16px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;}
+@media(max-width:600px){.pc-panel{gap:12px;}.pc-selection,.pc-note,.pc-port,.pc-endpoint{padding:11px;}.pc-modes button{padding:10px 2px;}.pc-heading h2{font-size:17px;}}
+.pc-modes.pc-modes-find{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.pc-modes.pc-modes-find button{min-height:40px;white-space:normal}

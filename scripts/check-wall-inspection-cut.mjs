@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {inspectionCut,cutWallParts} from '../src/components/vision/wallInspectionCut.js';
+const plan={height:3,walls:[{id:'w',x1:0,z1:0,x2:4,z2:0,thickness:.2}],openings:[]};
+const route={points:[[1,.3,.08],[1,2.5,.08]]};
+const before=JSON.stringify({plan,route});
+const cut=inspectionCut(plan,route,0);
+assert.equal(cut.wallId,'w');
+const parts=[{from:0,to:4,y:0,h:3}];
+const result=cutWallParts(parts,cut);
+const area=result.reduce((sum,p)=>sum+(p.to-p.from)*p.h,0);
+assert(Math.abs(area-(12-(cut.to-cut.from)*(cut.top-cut.bottom)))<1e-9);
+assert(result.every(p=>p.to<=cut.from||p.from>=cut.to||p.y+p.h<=cut.bottom||p.y>=cut.top));
+assert.deepEqual(cutWallParts(parts,null),parts);
+assert.equal(inspectionCut(plan,{points:[[1,1,1],[1,2,1]]},0),null);
+assert.equal(inspectionCut(plan,route,3),null);
+assert.equal(JSON.stringify({plan,route}),before);
+assert.deepEqual(cutWallParts(parts,{from:-1,to:5,bottom:-1,top:4}),[]);
+console.log('PASS inspection cut: area conservation, local subtraction, outside rejection, no model mutation');

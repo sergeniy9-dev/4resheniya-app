@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {createWorkspace,createEmptyProject,restoreWorkspace} from '../src/components/vision/workspaceModel.js';
+import {createServiceRoute,moveServicePoint,insertServicePoint,removeServicePoint,connectServiceEndpoint,editServiceRoute,moveServiceSegment,applyServiceSegmentRepair,slopeSegments,serviceLength} from '../src/components/vision/servicesModel.js';
+import {createEquipment,equipmentPorts,editEquipment} from '../src/components/vision/equipmentModel.js';
+import {suggestElectricalRouteSegmentRepair} from '../src/components/vision/electricalModel.js';
+import {reportQuantities} from '../src/components/vision/projectOutputs.js';
+const w=createEmptyProject(createWorkspace(),{name:'QA profile',width:8,depth:8,height:3}),id=w.activePlanId,base=w.projects[id],snapshot=JSON.stringify(base);
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`);
+for(const purpose of ['wastewater','condensate-gravity',undefined]){
+ let p=createServiceRoute(base,'pipe-sewer',[[1,.4,1],[3,.34,1]],'gravity',{purpose});
+ assert.equal(p.routes[0].points.length,2);close(slopeSegments(p.routes[0])[0].slopePct,3);close(serviceLength(p.routes[0]),Math.hypot(2,.06));
+ p=insertServicePoint(p,'gravity',0,{x:2,z:1});close(p.routes[0].points[1][1],.37);assert.ok(slopeSegments(p.routes[0]).every(s=>s.status==='downhill'));p=removeServicePoint(p,'gravity',1);
+ assert.ok(slopeSegments(p.routes[0]).every(s=>s.status==='downhill'));
+ p=moveServicePoint(p,'gravity',p.routes[0].points.length-1,[4,.31,2]);assert.ok(slopeSegments(p.routes[0]).every(s=>s.status==='downhill'));assert.deepEqual(p.routes[0].points.at(-1),[4,.31,2]);
+ const loaded=restoreWorkspace(JSON.stringify({...w,projects:{...w.projects,[id]:p}})).projects[id];assert.deepEqual(loaded.routes[0].points,p.routes[0].points);close(reportQuantities(loaded).routes[0].length,serviceLength(p.routes[0]));
+}
+const elbow=createServiceRoute(base,'pipe-sewer',[[1,.4,1],[3,.28,3]],'elbow',{purpose:'wastewater'});
+assert.deepEqual(elbow.routes[0].points,[[1,.4,1],[3,.34,1],[3,.28,3]]);
+for(const s of slopeSegments(elbow.routes[0]))close(s.slopePct,3);
+for(const [target,status] of [[[3,.4,1],'flat'],[[3,.46,1],'uphill'],[[1,.2,1],'vertical']])assert.equal(slopeSegments(createServiceRoute(base,'pipe-sewer',[[1,.4,1],target],'signed',{purpose:'wastewater'}).routes[0])[0].status,status);
+const pump=createServiceRoute(base,'pipe-sewer',[[1,.4,1],[3,.5,1]],'pump',{purpose:'condensate-pumped'});assert.equal(pump.routes[0].points.length,3);
+const free=createServiceRoute(base,'pipe-sewer',[[1,.4,1],[3,.34,3]],'free',{purpose:'wastewater',orthogonal:false});assert.equal(free.routes[0].points.length,2);assert.equal(moveServicePoint(free,'free',1,[4,.31,4]).routes[0].points.length,2);
+let connected=createEquipment(base,'basin',[2,0,2],'basin');const port=equipmentPorts(connected.equipment[0]).find(p=>p.system==='sewer');
+connected=createServiceRoute(connected,'pipe-sewer',[port.point,[5,.01,2]],'linked',{purpose:'wastewater'});
+connected=editServiceRoute(connected,'linked',{hiddenWorkStatus:'accepted',hiddenWorkAct:'QA'});
+const moved=editEquipment(connected,'basin',{position:[2.1,0,2],rotation:20});
+assert.deepEqual(moved.routes[0].points[0],equipmentPorts(moved.equipment[0]).find(p=>p.system==='sewer').point);assert.equal(moved.routes[0].hiddenWorkStatus,'planned');assert.equal(moved.routes[0].hiddenWorkAct,'QA');assert.ok(slopeSegments(moved.routes[0]).every(s=>s.status==='downhill'));
+const bind=connectServiceEndpoint({...free,equipment:connected.equipment,routes:[{...free.routes[0],points:[[1,.4,1],[3,.01,3]]}]},'free',0,port);assert.deepEqual(bind.routes[0].sourcePort,{equipmentId:'basin',portId:port.id});assert.ok(slopeSegments(bind.routes[0]).every(s=>s.status==='downhill'));
+const manual=editServiceRoute(elbow,'elbow',{points:[[1,.4,1],[2,.37,1],[4,.31,1],[5,.28,1]],hiddenWorkStatus:'accepted'});
+const segment=moveServiceSegment(manual,'elbow',1,{x:3,z:1.2});assert.equal(segment.routes[0].hiddenWorkStatus,'planned');assert.ok(slopeSegments(segment.routes[0]).every(s=>s.status==='downhill'));
+const wall={id:'obstacle',x1:2,z1:0,x2:2,z2:2,thickness:.2};
+const conflict={...elbow,geometry:{...base.geometry,walls:[wall]},routes:[{...elbow.routes[0],points:[[1,.4,1],[3,.34,1],[4,.31,1]]}]};
+const proposal=suggestElectricalRouteSegmentRepair(conflict,conflict.routes[0],0);assert.ok(slopeSegments({points:proposal}).every(s=>s.status==='downhill'));
+const repaired=applyServiceSegmentRepair(conflict,'elbow',0,proposal);assert.deepEqual(repaired.routes[0].points.at(-1),[4,.31,1]);assert.ok(slopeSegments(repaired.routes[0]).every(s=>s.status==='downhill'));
+assert.equal(JSON.stringify(base),snapshot);
+console.log('PASS gravity profiles: slopes/signs, XZ elbows, explicit vertical, pumped/free routing, handles, segment/endpoint/equipment edits, local detour, stale hidden work, reload and lengths');

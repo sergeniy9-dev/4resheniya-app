@@ -1,0 +1,95 @@
+.vi-interaction-feedback {
+  --vi-interaction-color: #936f36;
+}
+
+.vi-interaction-feedback--neutral {
+  --vi-interaction-color: #936f36;
+}
+
+.vi-interaction-feedback--hover {
+  --vi-interaction-color: #3b74a6;
+}
+
+.vi-interaction-feedback--valid {
+  --vi-interaction-color: #25865f;
+}
+
+.vi-interaction-feedback--invalid {
+  --vi-interaction-color: #bb4b3e;
+}
+
+.vi-interaction-feedback--warning {
+  --vi-interaction-color: #b98224;
+}
+
+.vi-interaction-feedback__guide,
+.vi-interaction-feedback__source,
+.vi-interaction-feedback__target,
+.vi-interaction-feedback__invalid-cross {
+  stroke:
+    var(
+      --vi-interaction-color
+    );
+  vector-effect:
+    non-scaling-stroke;
+}
+
+.vi-interaction-feedback__guide {
+  fill: none;
+  stroke-width: 2px;
+  stroke-dasharray: 7 5;
+  opacity: .9;
+}
+
+.vi-interaction-feedback__source {
+  fill: none;
+  stroke-width: 2px;
+}
+
+.vi-interaction-feedback__target {
+  fill:
+    color-mix(
+      in srgb,
+      var(--vi-interaction-color)
+        12%,
+      transparent
+    );
+  stroke-width: 3px;
+}
+
+.vi-interaction-feedback--warning
+.vi-interaction-feedback__target {
+  stroke-dasharray: 5 4;
+}
+
+.vi-interaction-feedback--invalid
+.vi-interaction-feedback__target {
+  stroke-dasharray: 3 3;
+}
+
+.vi-interaction-feedback__invalid-cross {
+  stroke-width: 2px;
+}
+
+.vi-interaction-feedback__warning {
+  fill:
+    var(
+      --vi-interaction-color
+    );
+  font-size: .22px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.vi-interaction-feedback__label {
+  fill:
+    var(
+      --vi-interaction-color
+    );
+  paint-order: stroke;
+  stroke: rgba(255,255,255,.92);
+  stroke-width: .06px;
+  font-size: .18px;
+  font-weight: 700;
+  pointer-events: none;
+}

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {createFloorSketch,copyFloorDraft,createFloorDraftLayer,stepFloorThickness} from '../src/components/vision/floorDraftTools.js';
+import {constructionSection} from '../src/components/vision/constructionLayers.js';
+let n=0;const id=()=>`draft-${n++}`,board=createFloorSketch('board',id),before=JSON.stringify(board);
+assert.equal(board.covering,'board');assert.equal(board.layers.length,3);assert.equal(constructionSection(board.layers,10).massKg,null);
+assert.ok(board.layers.every(l=>l.source===''&&l.densityKgM3===null));assert.ok(board.note.includes('Эскиз'));
+const copy=copyFloorDraft({reference:'finished-floor',note:board.note,layers:board.layers},'board',id);
+assert.ok(copy.layers.every((l,i)=>l.id!==board.layers[i].id));assert.equal(copy.layers[0].material,board.layers[0].material);copy.layers[0].thicknessMm=90;assert.equal(JSON.stringify(board),before);
+assert.equal(createFloorSketch('wet-tile',id).layers[1].role,'waterproofing');assert.throws(()=>createFloorSketch('bad',id));assert.throws(()=>createFloorDraftLayer('bad','id'));
+assert.equal(stepFloorThickness(2,.1),2.1);assert.equal(stepFloorThickness(.05,-.1),.01);assert.equal(stepFloorThickness(499,10),500);assert.throws(()=>stepFloorThickness(NaN,1));
+console.log('PASS floor sketches: explicit unknown products/mass, immutable copying with independent ids and bounded thickness controls');

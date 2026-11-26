@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {equipmentPorts,equipmentPortConnectionState} from '../src/components/vision/equipmentModel.js';
+const item={id:'s',type:'sink',name:'Sink',position:[2,0,2],rotation:0},port=equipmentPorts(item).find(p=>p.id==='cws');
+const r={id:'r',kind:'pipe-cws',points:[[1,.55,1],port.point]};
+assert.equal(equipmentPortConnectionState(item,port,[r]),'nearby');
+const explicit={...r,destinationPort:{equipmentId:'s',portId:'cws'}};
+assert.equal(equipmentPortConnectionState(item,port,[explicit]),'connected');
+assert.equal(equipmentPortConnectionState(item,port,[{...explicit,points:[[1,.55,1],[5,1,5]]}]),'invalid');
+assert.equal(equipmentPortConnectionState(item,port,[{...explicit,kind:'pipe-hws'}]),'invalid');
+assert.equal(equipmentPortConnectionState(item,port,[]),'free');
+assert.equal(equipmentPortConnectionState(item,port,[explicit,{...explicit,kind:'pipe-hws'}]),'invalid');
+const ac={...item,type:'air-conditioner'},drain=equipmentPorts(ac).find(p=>p.id==='drain');
+assert.equal(equipmentPortConnectionState(ac,drain,[{...explicit,kind:'pipe-sewer',purpose:'wastewater',destinationPort:{equipmentId:'s',portId:'drain'},points:[[1,0,1],drain.point]}]),'invalid');
+console.log('PASS port statuses: explicit link, proximity without link, displaced/mismatched refs and conflicting links');

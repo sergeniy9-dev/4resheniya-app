@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {floorPresentation} from '../src/components/vision/floorPresentation.js';
+import {constructionSection} from '../src/components/vision/constructionLayers.js';
+const section=constructionSection([{id:'a',role:'screed',material:'S',thicknessMm:50},{id:'b',role:'waterproofing',material:'W',thicknessMm:2},{id:'c',role:'finish',material:'F',thicknessMm:10}],10),before=JSON.stringify(section);
+assert.deepEqual(floorPresentation(section,{mode:'stages',layerId:'b'}).visibleIds,['a','b']);
+assert.deepEqual(floorPresentation(section,{mode:'assembled',layerId:'b'}).visibleIds,['b']);
+assert.deepEqual(floorPresentation(section,{mode:'stages',layerId:'gone'}).visibleIds,['a','b','c']);
+assert.deepEqual(floorPresentation(null).visibleIds,[]);
+assert.equal(JSON.stringify(section),before);
+console.log('PASS actual floor sequence, isolation, stale selection fallback and immutable quantities');
