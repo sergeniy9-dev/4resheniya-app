@@ -6,12 +6,14 @@ import re
 import subprocess
 import sys
 import zipfile
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 VAULT = ROOT / 'knowledge'
+SHARED_USER = Path('C:/Users/1') if sys.platform == 'win32' else Path('/mnt/c/Users/1')
 
 
 def git(*args):
@@ -61,12 +63,12 @@ def validate(staged=False):
 
 def backup(destination=None):
     validate()
-    dest = Path(destination) if destination else Path.home() / '4sn-knowledge-backups'
+    dest = Path(destination) if destination else SHARED_USER / '4sn-knowledge-backups'
     if dest.resolve().is_relative_to(ROOT):
         raise RuntimeError('Backups must be outside the repository.')
     dest.mkdir(parents=True, exist_ok=True)
     archive = dest / ('4sn-memory-' + datetime.now().strftime('%Y%m%d-%H%M%S-%f') + '.zip')
-    sources = [(ROOT / 'AGENTS.md', 'project/AGENTS.md'), (Path(__file__), 'project/scripts/knowledge-maintenance.py'), (ROOT / '.githooks/pre-commit', 'project/.githooks/pre-commit')]
+    sources = [(ROOT / name, 'project/' + name) for name in ('AGENTS.md', 'README.md', '.gitignore', '.gitattributes', 'scripts/knowledge-maintenance.py', '.githooks/pre-commit')]
     for path in [ROOT / 'VISION.md', ROOT / 'scripts/archive/patch-benchmark-equipment-scene-v2-1.py', *sorted((ROOT / 'docs/vision').rglob('*'))]:
         if path.is_file():
             sources.append((path, 'project/' + path.relative_to(ROOT).as_posix()))
@@ -74,7 +76,7 @@ def backup(destination=None):
         rel = path.relative_to(VAULT)
         if path.is_file() and not any(part in ('.trash', 'cache') for part in rel.parts) and path.name not in ('workspace.json', 'workspaces.json'):
             sources.append((path, 'project/knowledge/' + rel.as_posix()))
-    skills = Path.home() / '.codex' / 'skills'
+    skills = SHARED_USER / '.codex' / 'skills'
     for folder in sorted(skills.glob('4sn-*')):
         for path in folder.rglob('*'):
             if path.is_file():
@@ -95,12 +97,38 @@ def backup(destination=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['check', 'backup'])
+    parser.add_argument('action', choices=['check', 'backup', 'search'])
     parser.add_argument('--staged', action='store_true')
     parser.add_argument('--destination')
+    parser.add_argument('--query')
     args = parser.parse_args()
     try:
-        backup(args.destination) if args.action == 'backup' else validate(args.staged)
+        if args.action == 'search':
+            if not args.query or not args.query.strip():
+                raise ValueError('search requires --query')
+            if sys.platform == 'win32':
+                raw = subprocess.check_output(['wsl.exe', '-d', '4snGateway', '--', 'cat', '/home/openclaw/.openclaw/openclaw.json'])
+            else:
+                raw = (Path.home() / '.openclaw/openclaw.json').read_bytes()
+            config = json.loads(raw)
+            token = config['gateway']['auth']['token']
+            port = int(config['gateway'].get('port', 18789))
+            body = json.dumps({'tool': 'memory_search', 'args': {'query': args.query, 'maxResults': 5}, 'agentId': 'main'}, ensure_ascii=False).encode('utf-8')
+            request = urllib.request.Request(f'http://127.0.0.1:{port}/tools/invoke', data=body, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(request, timeout=120) as response:
+                result = json.load(response)
+            if not result.get('ok'):
+                raise RuntimeError('Gateway memory search failed')
+            payload = result.get('result', {})
+            if payload.get('isError') or payload.get('details', {}).get('disabled'):
+                raise RuntimeError('Memory search is unavailable; inspect the Gateway memory provider.')
+            # ASCII JSON keeps Cyrillic intact through Windows shell pipelines.
+            print(json.dumps(payload, ensure_ascii=True, indent=2))
+        elif args.action == 'backup':
+            backup(args.destination)
+        else:
+            validate(args.staged)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         print(f'KNOWLEDGE_CHECK_FAILED: {exc}', file=sys.stderr)
         return 1
