@@ -72,3 +72,4 @@ __pycache__/
 node_modules/
 artifacts/
 tmp/
+backups/
