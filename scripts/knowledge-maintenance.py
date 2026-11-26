@@ -123,6 +123,8 @@ def main():
             payload = result.get('result', {})
             if payload.get('isError') or payload.get('details', {}).get('disabled'):
                 raise RuntimeError('Memory search is unavailable; inspect the Gateway memory provider.')
+            if payload.get('details', {}).get('partial') or payload.get('details', {}).get('mode') == 'keyword-only':
+                raise RuntimeError('Semantic search returned a partial/keyword-only result; retry after background indexing.')
             # ASCII JSON keeps Cyrillic intact through Windows shell pipelines.
             print(json.dumps(payload, ensure_ascii=True, indent=2))
         elif args.action == 'backup':
