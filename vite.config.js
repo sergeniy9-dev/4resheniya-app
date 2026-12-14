@@ -3,6 +3,15 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  optimizeDeps: { include: ["pdfjs-dist"] },
+  // Рабочие файлы проектов (proj/) и временные каталоги не должны попадать под
+  // наблюдение файловой системы: Vite падает с EBUSY, если CSV/JSON в них
+  // заблокирован другим процессом.
+  server: {
+    watch: {
+      ignored: ["**/proj/**", "**/tmp/**", "**/backups/**", "**/artifacts/**", "**/dist/**", "**/server-data/**"],
+    },
+  },
   plugins: [
     react(),
 

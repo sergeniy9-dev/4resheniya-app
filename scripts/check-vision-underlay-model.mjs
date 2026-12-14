@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {calibratedSize,validateUnderlay} from '../src/components/vision/underlayModel.js';
+import {createWorkspace,restoreWorkspace,duplicateProject} from '../src/components/vision/workspaceModel.js';
+const size=calibratedSize(1000,500,[[0,0],[500,0]],10);assert.deepEqual(size,{width:20,height:10});
+assert.throws(()=>calibratedSize(1000,500,[[0,0],[1,0]],10));assert.throws(()=>calibratedSize(1000,500,[],10));
+const underlay={name:'План',data:'data:image/jpeg;base64,/9j/AA==',page:1,...size,x:0,z:0,opacity:.65,visible:true};
+assert.deepEqual(validateUnderlay(underlay),underlay);assert.throws(()=>validateUnderlay({...underlay,data:'https://example.com/image.jpg'}));assert.throws(()=>validateUnderlay({...underlay,data:'data:image/svg+xml;base64,AA=='}));assert.throws(()=>validateUnderlay({...underlay,width:NaN}));
+const workspace=restoreWorkspace(JSON.stringify(createWorkspace()));workspace.projects[workspace.activePlanId].underlay=underlay;
+const before=JSON.stringify(workspace);
+assert.deepEqual(restoreWorkspace(JSON.stringify(workspace)),workspace);const copy=duplicateProject(workspace,workspace.activePlanId);assert.deepEqual(copy.projects[copy.activePlanId].underlay,underlay);
+copy.projects[copy.activePlanId].underlay.x=3;
+assert.equal(JSON.stringify(workspace),before,'Copy and restore must not mutate the original');
+assert.equal(workspace.projects[workspace.activePlanId].underlay.x,0);
+console.log('PASS underlay: calibration, validation, JSON roundtrip and independent copy');

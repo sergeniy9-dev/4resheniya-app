@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
+import {extractPdfSegments,cropSegments,rotateSegments,wallCandidates} from '../src/components/vision/pdfGeometry.js';
+const paths=[0,0,0,1,10,0,1,10,5];
+const list={fnArray:[OPS.save,OPS.transform,OPS.constructPath,OPS.restore,OPS.setStrokeRGBColor,OPS.constructPath],argsArray:[[],[2,0,0,2,3,4],[OPS.stroke,[paths],[]],[],['#ff00ff'],[OPS.stroke,[paths],[]]]};
+const extracted=extractPdfSegments(list,OPS,[1,0,0,-1,0,20]);assert.deepEqual(extracted.segments,[[[3,16],[23,16]],[[23,16],[23,6]]]);
+assert.deepEqual(cropSegments([[[-2,2],[8,2]],[[1,9],[3,9]]],0,0,5,5),[[[0,2],[5,2]]]);
+assert.deepEqual(rotateSegments([[[1,2],[4,2]]],10),[[[8,1],[8,4]]]);
+const lines=[[[0,0],[5,0]],[[0,.2],[5,.2]],[[0,.2],[5,.2]],[[6,0],[6,5]],[[6.12,0],[6.12,5]],[[0,7],[.1,7]],[[0,0],[4,4]]];
+const found=wallCandidates(lines,1);assert.equal(found.candidates.length,2);assert.ok(found.candidates.some(w=>Math.abs(w.thickness-.2)<1e-8&&w.z1===.1));assert.ok(found.candidates.some(w=>Math.abs(w.thickness-.12)<1e-8));assert.equal(found.limited,false);
+assert.equal(wallCandidates([[[0,0],[5,0]]],1).candidates.length,0);
+assert.throws(()=>wallCandidates(lines,0));
+assert.equal(wallCandidates(lines.map(l=>l.map(([x,y])=>[x+150,y])),1).candidates.length,0);
+console.log('PASS PDF geometry: transforms, graphics stack, colour exclusion, clipping to crop, rotation, duplicate edges, paired wall faces, bounds and invalid calibration');

@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {floorRouteBindingFixture} from './floor-route-binding-fixture.mjs';
+import {previewFloorRouteBinding,applyFloorRouteBinding,floorRouteBindingReports,removeFloorRouteBinding,floorSegmentInside} from '../src/components/vision/floorRouteBinding.js';
+import {restoreWorkspace} from '../src/components/vision/workspaceModel.js';
+import {setFloorConstruction} from '../src/components/vision/floorConstruction.js';
+import {editServiceRoute} from '../src/components/vision/servicesModel.js';
+import {editElectricalRoute} from '../src/components/vision/electricalModel.js';
+import {reportQuantities,quantitiesCsv,projectReportHtml} from '../src/components/vision/projectOutputs.js';
+import {engineeringReadiness} from '../src/components/vision/engineeringReadiness.js';
+const {workspace:w,project:p,room,options}=floorRouteBindingFixture(),before=JSON.stringify(p),construction=p.surfaceFinishes[0].construction;
+const proposal=previewFloorRouteBinding(p,'qa-gravity',0,options);
+assert.equal(proposal.status,'geometry-fit');assert.equal(proposal.canApply,true);assert.ok(Math.abs(proposal.bottomGapMm-25)<1e-8);assert.ok(Math.abs(proposal.topGapMm-25)<1e-8);
+const next=applyFloorRouteBinding(p,proposal),route=next.routes[0];
+assert.deepEqual(route.points,p.routes[0].points);assert.deepEqual(next.surfaceFinishes,p.surfaceFinishes);assert.deepEqual(next.devices,p.devices);assert.deepEqual(next.equipment,p.equipment);assert.equal(route.hiddenWorkStatus,'planned');assert.equal(route.hiddenWorkAct,'Old QA record');assert.equal(JSON.stringify(p),before);
+assert.equal(floorRouteBindingReports(next)[0].status,'geometry-fit');assert.ok(engineeringReadiness(next).items.some(i=>i.id===route.id&&i.status==='unverified'&&i.message.includes('технология')));
+const withWallMethod=editServiceRoute(p,route.id,{installationSections:[{start:route.points[0],end:route.points[1],method:'chase',depthMm:1,widthMm:1,note:'prior',faceId:'old-face',hostLayer:'substrate'}]});
+assert.equal(applyFloorRouteBinding(withWallMethod,previewFloorRouteBinding(withWallMethod,route.id,0,options)).routes[0].installationSections[0].faceId,undefined);
+for(const patch of [{outerDiameterMm:null},{clearanceMm:null},{source:''},{layerId:'missing'},{surfaceId:'floor:missing'}])assert.equal(previewFloorRouteBinding(p,route.id,0,{...options,...patch}).canApply,false);
+for(const patch of [{outerDiameterMm:200},{outerDiameterMm:10},{clearanceMm:60},{layerId:'qa-finish'}])assert.equal(previewFloorRouteBinding(p,route.id,0,{...options,...patch}).status,'conflict');
+const changedFloor=setFloorConstruction(next,room.surfaceId,{...construction,layers:construction.layers.map((l,i)=>i?l:{...l,thicknessMm:100})});
+assert.equal(floorRouteBindingReports(changedFloor)[0].status,'stale');assert.deepEqual(changedFloor.routes,next.routes);assert.throws(()=>applyFloorRouteBinding(changedFloor,proposal),/устарел/);
+const moved=editServiceRoute(next,route.id,{points:route.points.map((v,i)=>i?[v[0]+.1,v[1],v[2]]:v)});assert.equal(floorRouteBindingReports(moved)[0].status,'stale');assert.throws(()=>applyFloorRouteBinding(moved,proposal),/устарел/);
+const resized=editServiceRoute(next,route.id,{diameterMm:30});assert.equal(floorRouteBindingReports(resized)[0].status,'stale');
+const obstacle={...p,routes:[...p.routes,{...p.routes[0],id:'obstacle',name:'Obstacle',points:[[2,.36,.5],[2,.36,1.5]]}]};assert.equal(previewFloorRouteBinding(obstacle,route.id,0,options).status,'conflict');assert.throws(()=>applyFloorRouteBinding(obstacle,proposal),/конфликты/);
+// A concave notch, with both ends inside, must still block the capsule.
+const concave=[{x:0,z:0},{x:4,z:0},{x:4,z:4},{x:3,z:4},{x:3,z:1},{x:1,z:1},{x:1,z:4},{x:0,z:4}];assert.equal(floorSegmentInside(concave,[.5,0,3],[3.5,0,3],.02),false);
+assert.equal(floorSegmentInside(room.contour,[1,0,1],[3,0,1],.02),true);assert.equal(floorSegmentInside(room.contour,[Math.min(...room.contour.map(p=>p.x))+.005,0,1],[3,0,1],.05),false);
+const electricOptions={...options,outerDiameterMm:20};let electric=applyFloorRouteBinding(p,previewFloorRouteBinding(p,'qa-data',0,electricOptions));electric=editElectricalRoute(electric,'qa-data',{installationSections:electric.routes.find(r=>r.id==='qa-data').installationSections});assert.equal(floorRouteBindingReports(electric)[0].binding.layerId,'qa-screed');
+w.projects[w.activePlanId]=next;const loaded=restoreWorkspace(JSON.stringify(w)).projects[w.activePlanId];assert.deepEqual(loaded.routes[0].installationSections,route.installationSections);assert.equal(floorRouteBindingReports(loaded)[0].status,'geometry-fit');
+for(const patch of [{outerDiameterMm:-1},{source:[]},{hostSignature:''},{layerId:'__proto__'},{unknown:true}]){const invalid=structuredClone(w);Object.assign(invalid.projects[w.activePlanId].routes[0].installationSections[0].floorBinding,patch);assert.throws(()=>restoreWorkspace(JSON.stringify(invalid)));}
+const originalQuantity=reportQuantities(p),quantity=reportQuantities(next);assert.deepEqual(quantity.quantityItems,originalQuantity.quantityItems);assert.deepEqual(quantity.systems,originalQuantity.systems);assert.ok(quantity.quantityWarnings.some(r=>r.code==='floor-route-binding'));assert.match(quantitiesCsv(next),/Привязка к слою пола/);assert.match(projectReportHtml(next),/Привязки трасс/);
+const htmlOptions={...options,source:'<img src=x onerror=alert(1)>'};const escaped=applyFloorRouteBinding(p,previewFloorRouteBinding(p,route.id,0,htmlOptions));assert.ok(!projectReportHtml(escaped).includes('<img src=x'));assert.ok(projectReportHtml(escaped).includes('&lt;img'));
+const removed=removeFloorRouteBinding(next,route.id,0);assert.equal(removed.routes[0].installationSections[0].floorBinding,undefined);assert.equal(removed.routes[0].installationSections[0].method,'floor');assert.deepEqual(removed.routes[0].points,route.points);
+console.log('PASS floor bindings: actual segment/profile, explicit dimensions, layer/room capsule boundaries, concave crossing, neighbours, stale host/points/diameter, both editors, immutable apply/remove, hidden-work reset, safe JSON/HTML/CSV and no double quantities');

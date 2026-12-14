@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import puppeteer from 'puppeteer';
+import {createWorkspace,createEmptyProject,STORAGE_KEY} from '../src/components/vision/workspaceModel.js';
+import {createServiceRoute} from '../src/components/vision/servicesModel.js';
+const workspace=createEmptyProject(createWorkspace(),{name:'Embedding QA',width:6,depth:4,height:3});
+let project=workspace.projects[workspace.activePlanId];
+const wall=project.geometry.walls[0];
+const x=(wall.x1+wall.x2)/2,z=(wall.z1+wall.z2)/2;
+project=createServiceRoute(project,'pipe-cws',[[x,.3,z],[x,2.5,z]],'embedding-qa');
+workspace.projects[workspace.activePlanId]=project;
+const browser=await puppeteer.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+try {
+ const page=await browser.newPage(),errors=[];
+ page.setDefaultTimeout(60000);page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewport({width:1440,height:1000});
+ await page.goto('http://127.0.0.1:5174/vision',{waitUntil:'domcontentloaded'});
+ await page.waitForSelector('.vw-plan-launch');
+ await page.evaluate((key,value)=>localStorage.setItem(key,value),STORAGE_KEY,JSON.stringify(workspace));
+ await page.reload({waitUntil:'domcontentloaded'});await page.waitForSelector('.vw-route');
+ await page.click('.vw-route');await page.waitForSelector('[aria-label="Просмотр заложения"]');
+ await page.click('[aria-label="Просмотр заложения"] button');
+ await page.waitForSelector('[aria-label="Просмотр заложения"] input[type="checkbox"]:not(:disabled)');
+ const saved=await page.evaluate(key=>localStorage.getItem(key),STORAGE_KEY);
+ await page.click('[aria-label="Просмотр заложения"] input[type="checkbox"]');
+ assert((await page.$eval('[aria-label="Просмотр заложения"]',e=>e.textContent)).includes('Смотровое окно'));
+ await page.waitForFunction(()=>document.querySelector('canvas')?.width>0);
+ await page.screenshot({path:'artifacts/embedding-cut-browser.png'});
+ await page.click('[aria-label="Просмотр заложения"] button');
+ assert.equal(await page.$('[aria-label="Просмотр заложения"] input'),null);
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),STORAGE_KEY),saved);
+ assert.deepEqual(errors,[]);
+ console.log('PASS browser: selected route, embedding, wall cut toggle, no storage mutation or runtime errors');
+} finally {await browser.close();}

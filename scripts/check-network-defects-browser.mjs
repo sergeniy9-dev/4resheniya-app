@@ -1,0 +1,45 @@
+import puppeteer from 'puppeteer';import assert from 'node:assert/strict';
+const browser=await puppeteer.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+let page;const errors=[];
+try {
+ page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(45000);await page.setViewport({width:1440,height:1000});
+ const open=async mode=>{await page.goto('http://127.0.0.1:5174/scripts/network-defects-qa.html?mode='+mode);await page.waitForFunction(()=>window.networkProbe);};
+ const click=async sel=>{await page.$eval(sel,e=>e.scrollIntoView({block:'center'}));await page.click(sel);};
+ await open('plan');await page.waitForSelector('.pe-svg');
+ const before=await page.evaluate(()=>JSON.stringify(window.networkProbe().geometry));
+ await page.$$eval('.pe-tools button',bs=>bs.find(b=>b.textContent==='Дверь').click());
+ const pos=await page.$eval('.pe-svg',s=>{const p=s.createSVGPoint();p.x=2.5;p.y=0;const q=p.matrixTransform(s.getScreenCTM());return{x:q.x,y:q.y};});
+ // Hit the actual host wall at an already occupied interval.
+ await page.$eval('[data-wall-id="a"]',(wall,pos)=>wall.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:pos.x,clientY:pos.y})),pos);
+ await page.waitForSelector('.pe-error');assert.match(await page.$eval('.pe-error',e=>e.textContent),/перекрыв|занят|проём/i);
+ assert.equal(await page.evaluate(()=>JSON.stringify(window.networkProbe().geometry)),before);
+ await page.screenshot({path:'artifacts/opening-conflict-qa.png'});
+ await open('floor');await page.waitForSelector('[data-testid="floor-pour-editor"]');await click('[data-guide="floor-room-editor"]');await page.waitForSelector('[data-testid="floor-baseboard-segment"]');
+ const segments=await page.$$eval('[data-testid="floor-baseboard-segment"]',ls=>ls.map(l=>['x1','y1','x2','y2'].map(k=>Number(l.getAttribute(k)))));
+ assert.ok(segments.length>=6);for(const [x1,z1,x2,z2] of segments.filter(s=>Math.abs(s[1]-.06)<1e-6&&Math.abs(s[3]-.06)<1e-6))for(const [a,b] of [[2,3],[6,7]])assert.ok(Math.min(Math.max(x1,x2),b)-Math.max(Math.min(x1,x2),a)<=1e-6);
+ assert.equal(await page.$eval('.fe-room polygon',e=>e.getAttribute('stroke')),'#718990');await page.screenshot({path:'artifacts/plinth-door-cuts-qa.png'});
+ await open('services');await page.waitForSelector('[data-testid="service-embedding-controls"] section');
+ assert.equal(await page.$('.pe-preview [aria-label="Просмотр заложения"]'),null);
+ assert.equal(await page.$eval('[data-testid="service-embedding-controls"] section',e=>getComputedStyle(e).position),'relative');
+ const toggle='[data-testid="service-embedding-controls"] button';if(await page.$eval(toggle,e=>e.getAttribute('aria-pressed'))!=='true')await click(toggle);
+ await page.waitForSelector('[aria-label="Участок заложения"]');await page.select('[aria-label="Участок заложения"]','1');assert.equal(await page.$eval('[aria-label="Участок заложения"]',e=>e.value),'1');
+ const box=await page.evaluate(()=>{const a=document.querySelector('.pe-preview').getBoundingClientRect(),b=document.querySelector('[data-testid="service-embedding-controls"] section').getBoundingClientRect();return{a:a.bottom,b:b.top};});assert.ok(box.b>=box.a-1,'Embedding controls are beneath, not over preview');
+ await page.screenshot({path:'artifacts/service-inspection-qa.png'});
+ await click('[data-testid="qa-cv"]');await click('[data-testid="water-valve-toggle"]');await page.waitForFunction(()=>window.networkProbe().hydraulics.shutoffs.cv===true);
+ assert.equal(await page.$eval('[data-water-route="cm"]',e=>e.dataset.waterState),'isolated');await page.reload();await page.waitForFunction(()=>window.networkProbe?.().hydraulics.shutoffs.cv===true);
+ await click('[data-testid="qa-cv"]');await click('[data-testid="water-valve-toggle"]');await click('[data-testid="qa-man"]');await click('[data-testid="water-outlet-toggle"][data-port-id="cws-1"]');
+ assert.equal(await page.$eval('[data-water-route="cs"]',e=>e.dataset.waterState),'isolated');assert.equal(await page.$eval('[data-water-route="cb"]',e=>e.dataset.waterState),'available');
+ await click('[data-testid="qa-cold"]');await page.$eval('input[name="inlet-pressure"]',e=>{e.focus();});await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.press('Backspace');await page.$eval('.vw-water-network form',e=>e.requestSubmit());
+ await page.waitForFunction(()=>window.networkProbe().hydraulics.inlets.cold.pressureBar===null);assert.equal(await page.$eval('[data-water-route="cb"]',e=>e.dataset.waterState),'unverified');
+ await page.setViewport({width:390,height:844});await click('[data-testid="qa-man"]');await page.$eval('[data-testid="water-network-controls"]',e=>e.scrollIntoView({block:'start'}));
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:'artifacts/water-outlets-mobile-qa.png'});
+ await page.setViewport({width:1440,height:1000});await open('scene');await page.waitForFunction(()=>window.networkMeshes?.().some(m=>m.route==='cs'));
+ const bodies=await page.evaluate(()=>window.networkMeshes());assert.equal(bodies.filter(m=>m.boundary).length,3);assert.equal(bodies.filter(m=>m.valve===false).length,2);
+ await click('[data-testid="qa-close"]');await page.waitForFunction(()=>window.networkMeshes().find(m=>m.route==='cs')?.state==='isolated');assert.ok((await page.evaluate(()=>window.networkMeshes().find(m=>m.route==='cs').colors)).includes('77858b'));
+ assert.ok((await page.evaluate(()=>window.networkMeshes())).some(m=>m.valve===true));await page.screenshot({path:'artifacts/water-valve-isolation-qa.png'});
+ await open('electric');await page.waitForSelector('[data-testid="open-service-port"]');assert.equal(await page.$eval('[data-testid="electrical-global-panel"]',e=>e.open),false,'Whole-project panel is not expanded for selected split');
+ assert.match(await page.$eval('[data-port-id="drain"]',e=>e.textContent),/подводка.*разделе воды/i);await click('[data-testid="open-service-port"]');await page.waitForSelector('.se-route-form');assert.equal(await page.$eval('.se-route-form input[name="name"]',e=>e.value),'Канализация 2');
+ assert.equal(await page.$eval('select[name="purpose"]',e=>e.value),'condensate-gravity');assert.equal(await page.$('.pe-preview [aria-label="Просмотр заложения"]'),null);
+ await page.screenshot({path:'artifacts/split-drain-inspection-qa.png'});assert.deepEqual(errors,[]);
+ console.log('PASS actual editors: door overlap blocked, plinth door cuts, unobstructed embedding, inlet/outlet/valve commands+reload, 390px, WebGL status and boundaries, split-drain navigation and contextual shield panel');
+}catch(error){try{console.log(await page.evaluate(()=>({url:location.href,text:document.body.innerText.slice(-5000)})),errors);await page.screenshot({path:'artifacts/network-defects-failure.png'});}catch{}throw error;}finally{await browser.close();}

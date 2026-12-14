@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {reviewRoute} from '../src/components/vision/routeReview.js';
+const project={geometry:{height:3,walls:[{id:'w',x1:2,z1:0,x2:2,z2:4}],openings:[]},devices:[],equipment:[]};
+const route={kind:'pipe-cws',origin:'service',points:[[1,1,2],[3,1,2]],installation:'В полости',material:'Труба',mountingDepthMm:0};
+const before=JSON.stringify(project);
+let result=reviewRoute(project,route);
+assert.equal(result.errors.length,0);
+assert.equal(result.status,'review-required');
+assert.ok(result.review.some(v=>v.includes('пересечение')));
+assert.ok(result.missing.some(v=>v.includes('Начало')));
+assert.equal(reviewRoute({...project,geometry:{walls:[]}},route).status,'incomplete');
+assert.equal(reviewRoute(project,{...route,points:[[NaN,0,0]]}).status,'error');
+assert.equal(reviewRoute(project,{...route,points:[[1,1,1],[1,1,1]]}).status,'error');
+assert.equal(JSON.stringify(project),before);
+console.log('PASS review statuses: geometry is not connection error, unknown stays unknown, invalid data rejected, immutable');

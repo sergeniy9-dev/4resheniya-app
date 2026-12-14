@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import puppeteer from 'puppeteer';
+const browser=await puppeteer.launch({headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader']});
+try{const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewport({width:1000,height:1000});
+await page.goto('http://127.0.0.1:5174/scripts/partition-nodes-qa.html');await page.waitForSelector('summary');await page.click('summary');
+for(const [key,value] of Object.entries({floorBase:'Concrete floor QA',ceilingBase:'Concrete ceiling QA',fastener:'Anchor QA',source:'Project attachment QA'}))await page.type(`input[name="anchor-${key}"]`,value);
+await page.$$eval('button',buttons=>buttons.find(b=>b.textContent==='Сохранить крепление ПН').click());await page.waitForFunction(()=>document.querySelector('#result').textContent.includes('Anchor QA'));await page.click('summary');
+const openingForm=await page.$('[data-testid="opening-node-form"]');assert.ok(openingForm);const inputs=await openingForm.$$('input');await inputs[0].type('30');await inputs[2].type('Door node QA');await openingForm.$eval('button',b=>b.click());
+await page.waitForFunction(()=>document.querySelector('#result').textContent.includes('Door node QA'));await page.click('summary');
+await page.$$eval('summary',items=>items.find(x=>x.textContent.includes('Уголки и крепёж')).click());
+for(const [key,value] of Object.entries({product:'Bracket UI QA',source:'Bracket document QA',bolt:'Bolt QA',anchor:'Anchor QA',widthMm:'68',heightMm:'88',footMm:'100',thicknessMm:'2',boltsPerBracket:'2',anchorsPerBracket:'1'}))await page.type(`input[name="bracket-${key}"]`,value);
+await page.$$eval('button',buttons=>buttons.find(b=>b.textContent==='Сохранить уголки UA').click());await page.waitForFunction(()=>document.querySelector('#result').textContent.includes('Bracket UI QA'));
+await page.$eval('main > div > details',e=>{e.open=true;});await page.$$eval('summary',items=>items.find(x=>x.textContent.includes('Обшивка → UA')).click());await page.type('input[name="ua-source"]','UA fastening UI QA');
+await page.$$eval('button',buttons=>buttons.find(b=>b.textContent==='Сохранить крепёж обшивки UA').click());await page.waitForFunction(()=>document.querySelector('#result').textContent.includes('UA fastening UI QA'));
+assert.ok((await page.$eval('details',e=>e.textContent)).includes('Позиции крепежа:'));assert.ok((await page.$eval('details',e=>e.textContent)).includes('5.98 м'));
+await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/partition-nodes-desktop.png',fullPage:true});
+await page.reload();await page.waitForFunction(()=>document.querySelector('#result').textContent.includes('UA fastening UI QA'));await page.click('summary');await page.setViewport({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=390));await page.screenshot({path:'artifacts/partition-nodes-mobile.png',fullPage:true});
+assert.deepEqual(errors,[]);console.log('PASS nodes UI/WebGL: explicit anchor/base/source input, UA node, quantities, persistence, mobile');
+}finally{await browser.close();}

@@ -1,0 +1,408 @@
+.ce-dialog .pe-toolbar {
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.ce-toolbar-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a6bdca;
+  font-size: 10px;
+}
+
+.ce-toolbar-field select {
+  min-width: 150px;
+  padding: 7px 9px;
+  border: 1px solid #405662;
+  border-radius: 5px;
+  background: #101c24;
+  color: #e0e7eb;
+  color-scheme: dark;
+}
+
+.ce-add-mount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ce-toolbar-summary {
+  margin-left: auto;
+  color: #91aab9;
+  font-size: 10px;
+}
+
+.ce-svg rect[data-ceiling-zone],
+.ce-svg polygon[data-ceiling-zone],
+.ce-svg [data-ceiling-zone] > rect,
+.ce-svg [data-ceiling-zone] > polygon {
+  cursor: move;
+}
+
+.ce-svg [data-ceiling-mount] circle {
+  cursor: move;
+}
+
+.ce-svg .ce-ceiling-vertex {
+  cursor: grab;
+}
+
+.ce-svg .ce-ceiling-vertex:active {
+  cursor: grabbing;
+}
+
+.ce-svg .ce-ceiling-vertex.is-selected {
+  stroke: #b98224;
+  stroke-width: .06;
+}
+
+.ce-svg .ce-edge-add {
+  cursor: crosshair;
+}
+
+.ce-svg .ce-edge-add:hover circle {
+  stroke-width: .045;
+}
+
+.ce-zone-label {
+  font-weight: 700;
+}
+
+.ce-properties {
+  background: #151e24;
+}
+
+.ce-preview {
+  position: relative;
+  flex: 0 0 190px;
+  height: 190px;
+  border-bottom: 1px solid #34444e;
+  background: #17242b;
+}
+
+.ce-preview canvas { touch-action: none; }
+
+.ce-preview > span {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: #122028dc;
+  color: #a9bec8;
+  font-size: 9px;
+  pointer-events: none;
+}
+
+.ce-zone-list {
+  flex: 0 0 auto;
+  max-height: 220px;
+  overflow: auto;
+  padding: 12px;
+  border-bottom: 1px solid #34444e;
+  background: #18232a;
+}
+
+.ce-zone-list-heading {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: #9fb5c0;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.ce-zone-list > button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  margin-bottom: 5px;
+  border: 1px solid #334852;
+  border-radius: 6px;
+  background: #1d2c34;
+  color: #d7e1e6;
+  text-align: left;
+}
+
+.ce-zone-list > button.active {
+  border-color: #b88a4a;
+  background: #302b22;
+}
+
+.ce-zone-list > button i {
+  width: 8px;
+  height: 24px;
+  border-radius: 4px;
+}
+
+.ce-zone-list > button span {
+  min-width: 0;
+  font-size: 11px;
+}
+
+.ce-zone-list > button small {
+  display: block;
+  margin-top: 2px;
+  color: #8299a4;
+  font-size: 9px;
+}
+
+.ce-zone-list > button > strong {
+  color: #d5b276;
+  font-size: 10px;
+}
+
+.ce-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  border: 1px solid #405662;
+  border-radius: 5px;
+  padding: 8px 9px;
+  background: #101c24;
+  color: #e0e7eb;
+  font: inherit;
+  font-size: 11px;
+  color-scheme: dark;
+}
+
+.ce-subtitle {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid #2e4049;
+  color: #d5b276;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.ce-card {
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #34444e;
+}
+
+.ce-card-heading,
+.ce-property-heading,
+.ce-layer-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ce-card-heading > div,
+.ce-property-heading > div {
+  min-width: 0;
+}
+
+.ce-card-heading strong,
+.ce-property-heading h3,
+.ce-layer-title strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ce-card-heading small {
+  margin-left: 7px;
+  color: #d5b276;
+}
+
+.ce-property-heading span {
+  color: #839aa6;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.ce-property-heading h3 {
+  margin: 3px 0 0;
+}
+
+.ce-icon-delete,
+.ce-layer-title button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #65413a;
+  border-radius: 5px;
+  background: #342522;
+  color: #e19b88;
+}
+
+.ce-layer {
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid #344851;
+  border-radius: 7px;
+  background: #19262d;
+}
+
+.ce-layer .pe-field {
+  margin-bottom: 8px;
+}
+
+.ce-mount-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ce-mount-list > button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #364b55;
+  border-radius: 6px;
+  background: #1b2a32;
+  color: #dbe4e8;
+  text-align: left;
+}
+
+.ce-mount-list > button svg {
+  flex: 0 0 auto;
+  color: #d5b276;
+}
+
+.ce-mount-list > button span {
+  min-width: 0;
+  font-size: 11px;
+}
+
+.ce-mount-list > button small {
+  display: block;
+  margin-top: 2px;
+  color: #8299a4;
+  font-size: 9px;
+}
+
+.ce-issues {
+  padding: 9px 10px;
+  border: 1px solid #66503b;
+  border-radius: 6px;
+  background: #302a22;
+}
+
+.ce-issues p {
+  margin: 0 0 7px;
+  color: #e6c89b;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.ce-issues p:last-child {
+  margin-bottom: 0;
+}
+
+.ce-ok {
+  padding: 9px 10px;
+  border: 1px solid #385b50;
+  border-radius: 6px;
+  background: #1d332d;
+  color: #a9d0c0;
+  font-size: 10px;
+}
+
+.ce-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ce-metrics span {
+  padding: 8px;
+  border: 1px solid #344851;
+  border-radius: 6px;
+  background: #18262d;
+}
+
+.ce-metrics small {
+  display: block;
+  color: #8198a4;
+  font-size: 8px;
+}
+
+.ce-metrics strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+}
+
+.ce-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ce-stage {
+  padding: 10px;
+  border: 1px solid #344851;
+  border-radius: 7px;
+  background: #18262d;
+}
+
+.ce-stage > strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.ce-stage .pe-field {
+  margin-top: 7px;
+}
+
+.ce-stale {
+  display: block;
+  margin-bottom: 7px;
+  color: #e5a26c;
+  font-size: 9px;
+}
+
+.ce-stage-date {
+  display: block;
+  margin-top: 7px;
+  color: #718995;
+  font-size: 8px;
+}
+
+.ce-delete-zone {
+  width: 100%;
+  justify-content: center;
+}
+
+.vw-ceiling-launch {
+  background: #26343a;
+  border-color: #53656c;
+  color: #d6e1e5;
+}
+
+@media (max-width: 760px) {
+  .ce-toolbar-summary {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .ce-toolbar-field {
+    width: 100%;
+  }
+
+  .ce-toolbar-field select {
+    flex: 1;
+  }
+
+  .ce-metrics {
+    grid-template-columns: 1fr;
+  }
+}

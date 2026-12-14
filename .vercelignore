@@ -1,0 +1,9 @@
+api/
+api-vercel/
+public/go/*.php
+server-data/
+proj/
+memory/
+knowledge/
+backups/
+artifacts/

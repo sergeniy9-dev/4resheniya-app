@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {openingFixture} from './water-network-fixture.mjs';
+import {openingWorldConflicts,addOpening,editOpening,checkedGeometry,removeWall} from '../src/components/vision/planGeometry.js';
+import {baseboardSegments,baseboardLength,baseboardQuantities,setRoomBaseboard} from '../src/components/vision/baseboardModel.js';
+import {identifyRooms} from '../src/components/vision/roomIdentity.js';
+import {restoreWorkspace} from '../src/components/vision/workspaceModel.js';
+const w=openingFixture(),id=w.activePlanId,p=w.projects[id],g=p.geometry,before=JSON.stringify(g);
+assert.throws(()=>addOpening(g,'a',2.5,'door','duplicate'),/перекрываться/);
+assert.throws(()=>editOpening({...g,openings:[...g.openings,{...g.openings[0],id:'extra',position:3.5}]},'extra',{position:2.5}),/перекрываться/);
+assert.equal(openingWorldConflicts(g).length,0);
+const duplicateWall={...g.walls[0],id:'overlap',x1:5,x2:0};
+const corrupt={...g,walls:[...g.walls,duplicateWall],openings:[...g.openings,{...g.openings[0],id:'world-duplicate',wallId:'overlap',position:2}]};
+assert.equal(openingWorldConflicts(corrupt).length,1);assert.throws(()=>checkedGeometry(corrupt),/разных стен/);
+assert.equal(checkedGeometry(corrupt,{allowExistingWorldOpeningConflicts:true}).openings.length,3);
+assert.equal(editOpening(corrupt,'world-duplicate',{position:2.4}).openings.length,3,'Legacy overlap may be reduced explicitly');
+assert.throws(()=>editOpening(editOpening(corrupt,'world-duplicate',{position:2.4}),'world-duplicate',{position:2}),/перекрываться/);
+assert.equal(openingWorldConflicts(removeWall(corrupt,'overlap')).length,0);
+const restored=restoreWorkspace(JSON.stringify({...w,projects:{...w.projects,[id]:{...p,geometry:corrupt}}}));
+assert.equal(restored.projects[id].geometry.openings.length,3,'Loading never silently removes legacy conflicts');
+assert.equal(openingWorldConflicts(restored.projects[id].geometry).length,1);
+const higher={...corrupt,openings:corrupt.openings.map(o=>o.id==='world-duplicate'?{...o,type:'window',height:.3,sillHeight:2.5}:o)};
+assert.equal(openingWorldConflicts(higher).length,0);
+const parallel={...corrupt,walls:corrupt.walls.map(x=>x.id==='overlap'?{...x,z1:.5,z2:.5}:x)};assert.equal(openingWorldConflicts(parallel).length,0);
+const room=identifyRooms(g,[]).rooms[0];p.baseboards=setRoomBaseboard(p,room.id,'mdf-overlay');const b=p.baseboards[0];
+const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
+approx(baseboardLength(p,b),room.perimeter-2);approx(baseboardQuantities(p,b).lengthM,room.perimeter-2);
+for(const segment of baseboardSegments(p,b).filter(s=>Math.abs(s.start[1]-.06)<1e-6&&Math.abs(s.end[1]-.06)<1e-6)){
+ const lo=Math.min(segment.start[0],segment.end[0]),hi=Math.max(segment.start[0],segment.end[0]);
+ for(const [a,z] of [[2,3],[6,7]])assert.ok(Math.min(hi,z)-Math.max(lo,a)<=1e-6,'No plinth crosses either door');
+}
+const windows=height=>({...p,geometry:{...g,openings:g.openings.map(o=>o.id==='da'?{...o,type:'window',sillHeight:height,height:1}:o)}});
+approx(baseboardLength(windows(.9),b),room.perimeter-1);approx(baseboardLength(windows(.02),b),room.perimeter-2);
+approx(baseboardLength({...p,geometry:{...g,openings:[...g.openings,{...g.openings[0],id:'same-cut'}]}},b),room.perimeter-2);
+assert.equal(JSON.stringify(g),before);
+assert.equal(restoreWorkspace(JSON.stringify(w)).projects[id].baseboards[0].roomId,b.roomId);
+console.log('PASS openings/plinth: same-wall and reversed coincident-wall conflicts, legacy non-destructive repair, finite wall faces, both door cuts, low windows, union cuts, quantities and reload');

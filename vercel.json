@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "PUPPETEER_SKIP_DOWNLOAD=true npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/vision", "destination": "/index.html" },
+    { "source": "/design3d", "destination": "/index.html" },
+    { "source": "/design3d-app", "destination": "/index.html" }
+  ]
+}

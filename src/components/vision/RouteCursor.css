@@ -1,0 +1,21 @@
+.route-cursor .route-pin{position:absolute;transform:translate(-50%,-50%);border:2px solid var(--pipe);background:#12212d;color:white;border-radius:50%;width:27px;height:27px;box-shadow:0 2px 6px #0006;cursor:pointer}
+.route-cursor .route-pin:hover{background:var(--pipe);color:#11202c}
+dialog.route-cursor section{top:12%;left:14px;transform:none;width:290px;max-height:80vh;overflow:auto;box-sizing:border-box;display:grid;grid-template-columns:100%;font-size:13px;gap:12px;cursor:default}
+.route-cursor section div{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.route-cursor section strong{color:var(--pipe)}
+.route-cursor section label{display:grid;gap:4px;min-width:0}
+.route-cursor input,.route-cursor select{min-width:0;width:100%;background:#0e191d;border:1px solid #536065;padding:7px;box-sizing:border-box;color:white;border-radius:6px}
+.route-cursor input[type=number]{width:75px}
+.route-cursor section small{overflow-wrap:anywhere;font-size:12px;text-align:left}
+.route-cursor section button{white-space:nowrap}
+.route-cursor section button:disabled{opacity:.5}
+.route-cursor section [data-testid=pipe-save]{background:#e2bf80;color:#142024}
+
+.route-cursor section input[type=checkbox]{width:auto;accent-color:var(--pipe)}
+
+.vision-workspace:has(.route-cursor) :is(.vw-scene-toolbar,.vw-scene-tools,.vw-placement-status,.vw-scene-legend,.vw-scene-label,.vw-scene-bottom){visibility:hidden}
+.route-cursor section label:has(input[type=checkbox]){display:flex;align-items:center}
+dialog.route-cursor section{gap:8px;top:9%;max-height:88vh}
+
+dialog.route-cursor[data-docked=true] section{left:auto;right:24px}
+.vision-workspace:has(.route-cursor[data-docked=true]) .vw-inspector>*{visibility:hidden}

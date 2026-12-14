@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {createWorkspace,restoreWorkspace} from '../src/components/vision/workspaceModel.js';
+import {connectServiceEndpoint,moveServicePoint,createServiceRoute} from '../src/components/vision/servicesModel.js';
+import {equipmentPorts,editEquipment,removeEquipment} from '../src/components/vision/equipmentModel.js';
+const workspace=createWorkspace(), id='vision-benchmark-86';
+let project=workspace.projects[id];
+const item=project.equipment.find(e=>e.id==='b86-eq-kitchen-sink');
+const port=equipmentPorts(item).find(p=>p.system==='cws');
+const created=createServiceRoute(project,'pipe-cws',[[1,.2,1],port.point],'test-port-link');
+assert.deepEqual(created.routes.at(-1).destinationPort,{equipmentId:item.id,portId:port.id});
+const stale=structuredClone(created);
+stale.routes.at(-1).points[stale.routes.at(-1).points.length-1]=[1,1,1];
+assert.throws(()=>removeEquipment(stale,item.id),/отключите/);
+const ambiguous={...project,equipment:[...project.equipment,{...item,id:'duplicate-sink'}]};
+assert.throws(()=>createServiceRoute(ambiguous,'pipe-cws',[[1,.2,1],port.point],'ambiguous'),/несколько/);
+const route=project.routes.find(r=>r.id==='b86-cws-kitchen');
+project=connectServiceEndpoint(project,route.id,route.points.length-1,port);
+let linked=project.routes.find(r=>r.id===route.id);
+assert.deepEqual(linked.destinationPort,{equipmentId:item.id,portId:port.id});
+assert.throws(()=>connectServiceEndpoint(project,route.id,linked.points.length-1,equipmentPorts(item).find(p=>p.system==='hws')),/совместимый/);
+// The legacy demo places a sensor inside the sink's conservative body envelope.
+// Verify that this is rejected, then isolate port-following from that known conflict.
+assert.throws(()=>editEquipment(project,item.id,{position:[item.position[0]-.01,item.position[1],item.position[2]]}),/Пересечение|плинтус/);
+project={...project,equipment:project.equipment.map(e=>e.type==='leak-sensor'&&e.name.includes('мойкой')?{...e,position:[item.position[0]-1,0,item.position[2]]}:e)};
+project=editEquipment(project,item.id,{position:[item.position[0]-.01,item.position[1],item.position[2]+.05]});
+linked=project.routes.find(r=>r.id===route.id);
+assert.deepEqual(linked.points.at(-1),equipmentPorts(project.equipment.find(e=>e.id===item.id)).find(p=>p.id===port.id).point);
+workspace.projects[id]=project;
+assert.deepEqual(restoreWorkspace(JSON.stringify(workspace)).projects[id].routes.find(r=>r.id===route.id).destinationPort,linked.destinationPort);
+const detached=moveServicePoint(project,route.id,linked.points.length-1,[5,.3,1]);
+assert.equal(detached.routes.find(r=>r.id===route.id).destinationPort,null);
+console.log('PASS service links: compatible port identity, follow equipment, save/load, explicit detachment');

@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {engineeringReadiness} from '../src/components/vision/engineeringReadiness.js';
+import {equipmentPorts} from '../src/components/vision/equipmentModel.js';
+const item={id:'sink',type:'sink',name:'Мойка',position:[2,0,2],rotation:0};
+const port=equipmentPorts(item).find(p=>p.id==='cws');
+const route={id:'r',kind:'pipe-cws',name:'ХВС',points:[port.point,[3,.55,2]]};
+const project={equipment:[item],routes:[route]},before=JSON.stringify(project);
+assert.equal(engineeringReadiness(project).unverified,3,'Coincidence is not an explicit connection');
+const linked={...route,sourcePort:{equipmentId:'sink',portId:'cws'}};
+assert.equal(engineeringReadiness({...project,routes:[linked]}).unverified,3,'A port reference alone does not establish a water source/directed network');
+assert.equal(engineeringReadiness({...project,routes:[{...linked,kind:'pipe-hws'}]}).errors,1);
+assert.equal(engineeringReadiness({...project,routes:[{...linked,points:[[0,0,0],[3,0,2]]}]}).errors,1);
+assert.equal(engineeringReadiness({...project,routes:[{...linked,sourcePort:{equipmentId:'gone',portId:'cws'}}]}).errors,1);
+assert.equal(JSON.stringify(project),before,'Audit is read only');
+assert.equal(engineeringReadiness({equipment:[],routes:[{id:'v',kind:'vent',points:[[0,0,0],[1,0,0]]}]}).unverified,1);
+assert.ok(engineeringReadiness({equipment:[{...item,type:'air-conditioner'}],routes:[]}).items.some(i=>i.message.includes('наружный блок')));
+console.log('PASS readiness: explicit connections, incompatible/missing/displaced ports, legacy coincidence, ventilation and split limitations, immutability');

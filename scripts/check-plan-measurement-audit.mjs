@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { editWall, validateGeometry } from '../src/components/vision/planGeometry.js';
+import { measureRooms } from '../src/components/vision/roomGeometry.js';
+import { createRoomRegistry } from '../src/components/vision/roomIdentity.js';
+import { measureProjectFloor } from '../src/components/vision/surfaceCommands.js';
+import { createWorkspace, createEmptyProject, restoreWorkspace } from '../src/components/vision/workspaceModel.js';
+const wall = (id,x1,z1,x2,z2) => ({id,x1,z1,x2,z2,thickness:.2,material:'gkl',type:'partition'});
+const rectangle = {height:3,openings:[],walls:[wall('top',0,0,6,0),wall('right',6,0,6,4),wall('bottom',6,4,0,4),wall('left',0,4,0,0)]};
+const close = (a,b) => assert.ok(Math.abs(a-b)<1e-6, `${a} != ${b}`);
+close(measureRooms(rectangle).area,5.8*3.8);
+const split = {...rectangle,walls:[...rectangle.walls,wall('partition',3,0,3,4)]};
+assert.equal(measureRooms(split).rooms.length,2);
+const original = JSON.stringify(split);
+const moved = editWall(split,'top',{z1:-1,z2:-1});
+assert.equal(moved.walls.find(w=>w.id==='partition').z1,-1,'T junction follows moved wall');
+assert.equal(moved.walls.find(w=>w.id==='left').z2,-1,'Corner follows moved wall');
+assert.equal(measureRooms(moved).rooms.length,2);
+close(measureRooms(moved).area,2*2.8*4.8);
+assert.equal(JSON.stringify(split),original,'Edit is immutable');
+assert.equal(validateGeometry(moved),'');
+const stretched = editWall(split,'top',{x2:8});
+close(stretched.walls.find(w=>w.id==='partition').x1,4);
+assert.equal(measureRooms(stretched).rooms.length,2);
+const rotated = editWall(split,'top',{z2:-2});
+close(rotated.walls.find(w=>w.id==='partition').z1,-1);
+assert.equal(measureRooms(rotated).rooms.length,2);
+// Translation and endpoint direction must not change measured area.
+const translated = {...rectangle,walls:rectangle.walls.map(w=>({...w,x1:w.x1-10,x2:w.x2-10,z1:w.z1-7,z2:w.z2-7}))};
+close(measureRooms(translated).area,measureRooms(rectangle).area);
+const reversed = {...rectangle,walls:rectangle.walls.map(w=>({...w,x1:w.x2,z1:w.z2,x2:w.x1,z2:w.z1}))};
+close(measureRooms(reversed).area,measureRooms(rectangle).area);
+const stub = {...rectangle,walls:[...rectangle.walls,wall('stub',3,0,3,2)]};
+close(measureRooms(stub).area,5.8*3.8-.2*1.9);
+close(measureRooms(stub).rooms[0].perimeter,19.2+2*1.9);
+const open = {...rectangle,walls:rectangle.walls.slice(1)};
+assert.equal(measureRooms(open).rooms.length,0);
+const workspace = createEmptyProject(createWorkspace(), {name:'Обмерный тест',width:6,depth:4,height:3});
+workspace.projects[workspace.activePlanId].geometry=moved;
+assert.deepEqual(restoreWorkspace(JSON.stringify(workspace)).projects[workspace.activePlanId].geometry,moved);
+const nested = {...rectangle,walls:[...rectangle.walls,
+  wall('inner-top',2,1,4,1),wall('inner-right',4,1,4,3),
+  wall('inner-bottom',4,3,2,3),wall('inner-left',2,3,2,1),
+]};
+const project = workspace.projects[workspace.activePlanId];
+project.geometry = nested;
+project.roomRegistry = createRoomRegistry(nested);
+const measured = measureProjectFloor(project);
+assert.equal(measured.rooms.length,2);
+close(measured.area,5.8*3.8);
+const inner = measured.rooms.find(room => room.area < 4);
+close(inner.area,1.8*1.8);
+project.roomRegistry = project.roomRegistry.map(entry => entry.id === inner.id ? {...entry,openToSky:true} : entry);
+const courtyard = measureProjectFloor(restoreWorkspace(JSON.stringify(workspace)).projects[workspace.activePlanId]);
+assert.equal(courtyard.rooms.length,1);
+close(courtyard.area,5.8*3.8-1.8*1.8);
+console.log('PASS rectangle area, partition, T junction, corners, open contour, nested floors, courtyard and save/load');

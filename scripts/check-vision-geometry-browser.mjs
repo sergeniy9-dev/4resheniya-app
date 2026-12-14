@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import puppeteer from 'puppeteer';
+import {createWorkspace,createEmptyProject,STORAGE_KEY} from '../src/components/vision/workspaceModel.js';
+import {createServiceRoute} from '../src/components/vision/servicesModel.js';
+const workspace=createEmptyProject(createWorkspace(),{name:'Проверка помещений',width:6,depth:4,height:3});
+let project=workspace.projects[workspace.activePlanId];
+project=createServiceRoute(project,'pipe-cws',[[1,1,2],[5,1,2]],'cross-a');
+project=createServiceRoute(project,'pipe-hws',[[2,1,1],[2,1,3]],'cross-b');
+workspace.projects[workspace.activePlanId]=project;
+const browser=await puppeteer.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+try{
+ const page=await browser.newPage(),errors=[];page.setDefaultTimeout(60000);page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
+ await page.setRequestInterception(true);page.on('request',r=>/^(http:\/\/127\.0\.0\.1:5174\/|data:|blob:)/.test(r.url())?r.continue():r.abort());
+ await page.setViewport({width:1440,height:1000});await page.goto('http://127.0.0.1:5174/vision',{waitUntil:'domcontentloaded'});await page.waitForSelector('.vw-plan-launch');
+ await page.evaluate((key,value)=>localStorage.setItem(key,value),STORAGE_KEY,JSON.stringify(workspace));await page.reload({waitUntil:'domcontentloaded'});await page.waitForSelector('.vw-plan-launch');
+ await page.click('.vw-tabs button:nth-child(2)');assert.ok((await page.$eval('.vw-inspector',e=>e.textContent)).includes('Пересечение'));
+ await page.click('.vw-plan-launch');await page.waitForSelector('[data-room-id]');assert.equal(await page.$$eval('[data-room-id]',e=>e.length),1);
+ const point=async(x,z)=>{const p=await page.$eval('.pe-svg',(el,[x,z])=>{const p=el.createSVGPoint();p.x=x;p.y=z;const v=p.matrixTransform(el.getScreenCTM());return{x:v.x,y:v.y};},[x,z]);await page.mouse.click(p.x,p.y);};
+ const fill=async(selector,value)=>{await page.click(selector);await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.type(value);};
+ await page.click('.pe-tools button:nth-child(2)');await point(3,.1);await page.waitForSelector('[data-testid="wall-dimensions"]');
+ await fill('[data-testid="wall-dimensions"] input[name="length"]','4');await fill('[data-testid="wall-dimensions"] input[name="angle"]','90');await page.click('[data-testid="wall-dimensions"] button');
+ await page.waitForFunction(()=>document.querySelectorAll('[data-room-id]').length===2);
+ const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),STORAGE_KEY);
+ const added=saved.projects[saved.activePlanId].geometry.walls.at(-1);assert.deepEqual([added.x1,added.z1,added.x2,added.z2],[3,0,3,4]);
+ await page.click('[aria-label="Отменить планировку"]');await page.waitForFunction(()=>document.querySelectorAll('[data-room-id]').length===1);
+ await page.click('[aria-label="Повторить планировку"]');await page.waitForFunction(()=>document.querySelectorAll('[data-room-id]').length===2);
+ await page.screenshot({path:'artifacts/vision-rooms-dimensions.png'});
+ await page.click('.pe-header button');await page.waitForSelector('.pe-dialog',{hidden:true});await page.$eval('.vw-outputs-launch',el=>el.click());await page.waitForSelector('.po-dialog');assert.ok((await page.$eval('.po-dialog',e=>e.textContent)).includes('Помещение 2'));
+ await page.keyboard.press('Escape');await page.reload({waitUntil:'domcontentloaded'});await page.waitForSelector('.vw-plan-launch');await page.click('.vw-plan-launch');await page.waitForSelector('[data-room-id]');assert.equal(await page.$$eval('[data-room-id]',e=>e.length),2);
+ await page.setViewport({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.deepEqual(errors,[]);console.log('PASS browser: 3D crossing warning, wall snapping, exact dimension, room split, undo/redo, report, reload, mobile');
+}finally{await browser.close();}

@@ -1,0 +1,24 @@
+.assembly-lib{width:min(490px,94vw);max-height:88dvh;box-sizing:border-box;padding:20px;border:1px solid #46565e;border-radius:17px;background:#172226;color:#f5f6f7;box-shadow:0 12px 50px #0006;font:14px/1.5 system-ui;color-scheme:dark}
+.assembly-lib::backdrop{background:#10182085}
+.assembly-lib header,.assembly-lib nav,.assembly-list label{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.assembly-lib header{justify-content:space-between}
+.assembly-lib h2{font-size:20px;margin:0}
+.assembly-lib fieldset{padding:0;border:0;min-width:0;margin:0}
+.assembly-lib :is(button,input,select){font:inherit;background:#25343b;color:white;border:1px solid #43565f;min-height:38px;border-radius:8px;padding:5px 10px;box-sizing:border-box}
+.assembly-lib button{cursor:pointer}
+.assembly-lib button:disabled{opacity:.5}
+.assembly-lib :is(select,input[type=number],input:not([type])){width:100%}
+.assembly-lib button:hover,.assembly-lib [aria-pressed=true]{border-color:#e7c68e;color:#ffe4ad}
+.assembly-lib button.primary{background:#e7c68e;color:#162227;font-weight:600}
+.assembly-lib small{display:block;color:#b6c7cf}
+.assembly-lib [role=alert]{color:#ffb1a7}
+.assembly-lib [role=status]{color:#8fe0bc}
+.assembly-list{background:#101b20;border-radius:8px;padding:6px 12px;max-height:29dvh;overflow:auto}
+.assembly-list :is(p,label){margin:5px 0}
+.assembly-list input{accent-color:#e5bc7b;width:18px}
+dialog.assembly-cursor{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:transparent;border:0;padding:0;margin:0;cursor:crosshair}
+.assembly-cursor::backdrop{background:transparent}
+.assembly-cursor section{position:absolute;top:12%;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:90%;gap:8px;background:#172329;color:white;padding:12px 16px;border:1px solid #536065;border-radius:14px;box-shadow:0 6px 20px #0003;cursor:default}
+.assembly-cursor button{background:#29383e;color:white;border:1px solid #536065;border-radius:8px;padding:8px;cursor:pointer}
+.assembly-cursor button:hover,.assembly-cursor button[aria-pressed=true]{color:#ffdc99;border-color:#d6ae6e}
+.assembly-cursor small{flex:1 0 100%;text-align:center}

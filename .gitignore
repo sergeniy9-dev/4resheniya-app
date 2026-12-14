@@ -74,3 +74,9 @@ artifacts/
 tmp/
 backups/
 *.bak
+
+# Local VISION projects and machine-specific state
+/proj/
+/server-data/
+/memory/
+/.vercel/

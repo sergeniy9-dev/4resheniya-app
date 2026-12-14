@@ -1,0 +1,37 @@
+import puppeteer from 'puppeteer';
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+await mkdir('artifacts',{recursive:true});
+// Fresh temporary profile only. The flag prevents accidental fixture writes
+// when a person opens the URL outside this automated test.
+const browser=await puppeteer.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+try {
+ const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(60000);
+ await page.evaluateOnNewDocument(()=>window.__VISION_ISOLATED_QA__=true);await page.setViewport({width:1440,height:1000});
+ const url='http://127.0.0.1:5174/scripts/floor-route-binding-qa.html';
+ const click=async selector=>{if(selector==='[data-testid="hidden-route-browser"]'&&page.viewport().width<=700)await page.click('[aria-label="Настройки 3D-вида"]');await page.$eval(selector,e=>e.scrollIntoView({block:'center'}));await page.click(selector);};
+ const input=async(selector,value)=>{await click(selector);await page.focus(selector);await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.type(value);await page.waitForFunction((s,v)=>document.querySelector(s)?.value===v,{},selector,value);};
+ const state=()=>page.evaluate(()=>window.floorBindingQA());
+ const find=async()=>{await click('[data-testid="hidden-route-browser"]');await page.waitForSelector('[data-testid="mounting-nodes"]');await input('[aria-label="Поиск монтажных узлов"]','Скрытая подводка');await click('[data-mount-node]');await click('[data-testid="mount-node-route"]');await page.waitForSelector('[data-testid="workspace-embedding-controls"] [aria-label="Просмотр заложения"]');await page.waitForFunction(()=>window.floorBindingScene?.().overlays.some(n=>n.routeEmbeddingRouteId==='qa-gravity'));};
+ const openBinding=async()=>{const open=await page.$eval('[data-testid="floor-route-binding"]>button',e=>e.getAttribute('aria-expanded'));if(open!=='true')await click('[data-testid="floor-route-binding"]>button');};
+ await page.goto(url);await page.waitForSelector('.welcome-primary');await click('.welcome-primary');await page.waitForSelector('[data-testid="finish-preview"]');
+ await click('[data-testid="finish-preview"]');await page.select('[aria-label="Режим монтажной видимости"]','finish');const original=await state();await find();assert.deepEqual(await state(),original,'Read-only selection through closed layers must not save project');await openBinding();
+ await click('[data-testid="floor-binding-preview"]');await page.waitForSelector('[data-testid="floor-binding-preview-result"][data-status="incomplete"]');assert.equal(await page.$eval('[data-testid="floor-binding-apply"]',e=>e.disabled),true);
+ await input('[aria-label="Наружный габарит участка, мм"]','40');await input('[aria-label="Резерв участка на сторону, мм"]','5');await input('[aria-label="Источник привязки пола"]','QA эскиз');await click('[data-testid="floor-binding-preview"]');await page.waitForSelector('[data-testid="floor-binding-preview-result"][data-status="geometry-fit"]');
+ await page.waitForFunction(()=>window.floorBindingScene().previews.length===1);let scene=await page.evaluate(()=>window.floorBindingScene());assert.deepEqual(scene.previews[0].start,original.routes[0].points[0]);assert.deepEqual(scene.previews[0].end,original.routes[0].points[1]);assert.ok(Math.abs(scene.previews[0].radiusM-.025)<1e-8);assert.deepEqual(await state(),original);
+ await page.screenshot({path:'artifacts/floor-route-binding-desktop.png'});await click('[data-testid="floor-binding-cancel"]');await page.waitForFunction(()=>window.floorBindingScene().previews.length===0);assert.deepEqual(await state(),original);
+ await click('[data-testid="floor-binding-preview"]');await page.waitForSelector('[data-testid="floor-binding-preview-result"][data-status="geometry-fit"]');await click('[data-testid="floor-binding-apply"]');await page.waitForFunction(()=>window.floorBindingQA().routes[0].installationSections?.[0]?.floorBinding);
+ const saved=await state();assert.equal(saved.routes[0].hiddenWorkStatus,'planned');assert.equal(saved.routes[0].hiddenWorkAct,original.routes[0].hiddenWorkAct);assert.deepEqual(saved.routes[0].points,original.routes[0].points);assert.deepEqual(saved.surfaceFinishes,original.surfaceFinishes);
+ await page.reload();await page.waitForSelector('.welcome-primary');await click('.welcome-primary');await find();await openBinding();await page.waitForSelector('[data-testid="floor-binding-saved"][data-status="geometry-fit"]');assert.deepEqual(await state(),saved);
+ // Same panel and persisted data in the water editor, with its own history.
+ await page.goto(url+'?mode=services');await page.waitForSelector('[data-testid="floor-route-binding"]');await openBinding();await page.waitForSelector('[data-testid="floor-binding-saved"]');
+ await page.select('select[name="method"]','floor');await page.$$eval('.pe-form button',bs=>bs.find(b=>b.textContent==='Сохранить монтаж участка').click());await page.waitForFunction(()=>window.floorBindingQA().routes[0].installationSections?.[0]?.floorBinding);assert.equal((await state()).routes[0].installationSections[0].floorBinding.layerId,'qa-screed','Editing the note/method must preserve the binding');
+ await page.evaluate(()=>window.qaChangeFloor());await page.waitForSelector('[data-status="stale"]');assert.match(await page.$eval('[data-testid="floor-route-binding"]',e=>e.textContent),/Изменились состав/);assert.deepEqual((await state()).routes[0].points,saved.routes[0].points);
+ await page.setViewport({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:'artifacts/floor-route-binding-mobile.png'});
+ // Electrical/data editor creates the same explicit host record; no parallel schema.
+ await page.setViewport({width:1440,height:1000});await page.goto(url+'?mode=electrical');await page.waitForSelector('[data-testid="floor-route-binding"]');await openBinding();await input('[aria-label="Наружный габарит участка, мм"]','20');await input('[aria-label="Источник привязки пола"]','QA cable sketch');await click('[data-testid="floor-binding-preview"]');await page.waitForSelector('[data-testid="floor-binding-preview-result"][data-status="geometry-fit"]');await click('[data-testid="floor-binding-apply"]');await page.waitForFunction(()=>window.floorBindingQA().routes.find(r=>r.id==='qa-data').installationSections?.[0]?.floorBinding);
+ await page.reload();await page.waitForSelector('[data-testid="floor-binding-saved"][data-status="geometry-fit"]');
+ // Narrow-screen tour can search hidden lines without colliding with the mini-map.
+ await page.setViewport({width:390,height:844});await page.goto(url);await page.waitForSelector('.welcome-primary');await click('.welcome-primary');await page.$$eval('.vw-mode-nav button',bs=>bs.find(b=>b.textContent==='Тур').click());await find();await page.waitForSelector('.vw-inspector.is-open');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ assert.deepEqual(errors,[]);console.log('PASS actual hidden-line search and floor bindings: closed finish, physical WebGL capsule, unknown/fit/cancel, confirmed snapshot+reload, unchanged slope/floor, preserved metadata, stale floor, both editors and 390px tour');
+} finally {await browser.close();}

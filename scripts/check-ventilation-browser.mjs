@@ -1,0 +1,37 @@
+import puppeteer from 'puppeteer';
+import assert from 'node:assert/strict';
+// QA runs in an ephemeral browser profile, never the person's saved workspace.
+const browser=await puppeteer.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+try{
+ const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(60000);await page.setViewport({width:1440,height:1000});
+ const click=async s=>{await page.$eval(s,e=>e.scrollIntoView({block:'center'}));await page.click(s);};
+ const fill=async(s,v)=>{await page.$eval(s,e=>e.scrollIntoView({block:'center'}));await page.click(s);await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.press('Backspace');if(v!=='')await page.type(s,String(v));};
+ const project=()=>page.evaluate(()=>{const w=window.climateWorkspace();return w.projects[w.activePlanId];});
+ const status=()=>page.$eval('[data-testid="climate-status"]',e=>e.dataset.status);
+ const apply=async()=>{await click('[data-testid="climate-apply"]');};
+ await page.goto('http://127.0.0.1:5174/scripts/climate-qa.html');await page.waitForSelector('.welcome-primary');const prior=await page.evaluate(()=>window.climateWorkspace().projects);
+ await page.click('.welcome-primary');await page.waitForSelector('[data-testid="open-climate"]');const fresh=await page.evaluate(()=>window.climateWorkspace());assert.deepEqual(fresh.projects,prior);
+ await page.click('[data-testid="open-climate"]');await page.waitForSelector('[data-duct-result]');assert.equal((await page.$$('[data-duct-result][data-status="calculated"]')).length,7);assert.equal(await status(),'calculated');
+ const p=await project(),b=p.climate.ventilation.branches[0],id=b.routeId,root=`[data-duct-draft="${id}"]`,rate=root+' [aria-label="Расход решётки, м³/ч"]',rough=root+' [aria-label="Шероховатость воздуховода, мм"]',inner=root+' [aria-label="Диаметр трассы — внутренний круглый"]';
+ await click(root+' summary');await fill(rough,'');await page.waitForSelector('[data-testid="climate-draft-status"]');assert.ok(await page.$eval(`[data-select-duct="${id}"]`,e=>e.disabled));assert.ok(await page.$eval('[role="dialog"] [data-door-angle="0"]',e=>e.disabled));assert.equal((await project()).climate.ventilation.branches[0].roughnessMm,.09);await click('[aria-label="Закрыть расчёт климата"]');await page.waitForSelector('[data-testid="climate-keep-editing"]');await click('[data-testid="climate-keep-editing"]');assert.equal(await page.$eval(rough,e=>e.value),'');await apply();await page.waitForSelector('[data-testid="climate-draft-status"]',{hidden:true});await page.waitForFunction(id=>window.climateWorkspace().projects[window.climateWorkspace().activePlanId].climate.ventilation.branches.find(b=>b.routeId===id).roughnessMm===null,{},id);
+ assert.equal(await status(),'calculated');assert.equal(await page.$eval(`[data-duct-result="${id}"]`,e=>e.dataset.status),'incomplete');
+ await fill(rough,.09);await apply();await page.waitForSelector(`[data-duct-result="${id}"][data-status="calculated"]`);
+ await click(inner);await apply();await page.waitForSelector(`[data-duct-result="${id}"][data-status="incomplete"]`);assert.equal(await status(),'calculated');await click(inner);await apply();await page.waitForSelector(`[data-duct-result="${id}"][data-status="calculated"]`);
+ await fill(rate,'');await apply();await page.waitForSelector('[data-testid="climate-status"][data-status="incomplete"]');await page.waitForFunction(()=>document.querySelectorAll('.climate-room-value').length===0&&window.airViewProbe?.().terminals.length===0&&window.airViewProbe().transfers.length===0);assert.equal((await project()).climate.ventilation.branches[0].flowM3h,null);
+ await fill(rate,90);await apply();await page.waitForSelector('[data-testid="climate-status"][data-status="infeasible"]');
+ await fill(rate,b.flowM3h);await apply();await page.waitForSelector('[data-testid="climate-status"][data-status="calculated"]');
+ // Change the actual saved route in the actual services editor, not a mocked callback.
+ await click(`[data-select-duct="${id}"]`);await page.waitForSelector('.climate-backdrop',{hidden:true});await click('[title="Инженерия: электрика, вода и климат"]');await page.waitForSelector('.ee-dialog');
+ await page.$$eval('.pe-engineering-tabs button',bs=>bs.find(b=>b.textContent==='Вода, ОВ и отопление').click());await page.waitForSelector('.se-dialog');await click(`[data-service-list-route="${id}"]`);await page.waitForSelector('.se-route-form [name="diameterMm"]');
+ await fill('.se-route-form [name="diameterMm"]',160);await click('.se-route-form button[type="submit"]');await page.waitForFunction(id=>window.climateWorkspace().projects[window.climateWorkspace().activePlanId].routes.find(r=>r.id===id).diameterMm===160,{},id);
+ await click('.se-dialog .pe-header > button');await page.waitForSelector('.se-dialog',{hidden:true});await click('[data-testid="open-climate"]');await page.waitForSelector('[data-testid="climate-status"][data-status="incomplete"]');
+ await click(root+' summary');await click(`[data-rebind-duct="${id}"]`);assert.equal(await page.$eval(root+' [aria-label="Источник данных ветви"]',e=>e.value),'');assert.equal(await page.$eval(inner,e=>e.checked),false);await click(inner);await fill(root+' [aria-label="Источник данных ветви"]','QA: revised internal diameter and prescribed branch rate 05.10.2026');await apply();await page.waitForSelector('[data-testid="climate-status"][data-status="calculated"]');
+ await click(`[data-room-draft="${b.roomId}"] summary`);assert.ok(await page.$eval(`[data-room-draft="${b.roomId}"] [aria-label="Приток, м³/ч"]`,e=>e.disabled));assert.equal((await project()).climate.rooms.find(r=>r.roomId===b.roomId).supplyM3h,p.climate.rooms.find(r=>r.roomId===b.roomId).supplyM3h);
+ await page.$eval('.climate-vent-results',e=>e.scrollIntoView({block:'start'}));await page.screenshot({path:'artifacts/ventilation-results-desktop.png'});
+ await page.reload();await page.waitForSelector('.welcome-primary');await page.click('.welcome-primary');await page.waitForSelector('[data-testid="open-climate"]');await page.click('[data-testid="open-climate"]');await page.waitForSelector('[data-duct-result]');assert.equal(await status(),'calculated');assert.equal((await project()).routes.find(r=>r.id===id).diameterMm,160);
+ await page.setViewport({width:390,height:844});await page.$eval('.climate-vent-results',e=>e.scrollIntoView({block:'start'}));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:'artifacts/ventilation-results-mobile.png'});
+ await page.setViewport({width:1440,height:1000});await page.goto('http://127.0.0.1:5174/scripts/climate-qa.html?mode=ventscene');await page.waitForFunction(()=>window.climateMeshes?.().terminalFlows.length===7);
+ const meshes=await page.evaluate(()=>window.climateMeshes());assert.equal(meshes.terminals.length,7);for(const f of meshes.terminalFlows){assert.ok(f.flowM3h>0&&f.prescribed);assert.ok(f.purpose==='supply'?f.direction[1]<-.99:f.direction[1]>.99);}
+ await page.screenshot({path:'artifacts/ventilation-terminal-arrows.png'});
+ assert.deepEqual(errors,[]);console.log('PASS ventilation UI: isolated new copy, 7 duct balances, editable/null/inner-diameter inputs, actual diameter edit invalidates binding, explicit reviewed rebind, no manual double counting, reload, 390px, 7 actual WebGL terminal bodies+directions');
+}finally{await browser.close();}

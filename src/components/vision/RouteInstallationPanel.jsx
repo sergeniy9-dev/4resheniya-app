@@ -1,0 +1,38 @@
+import {useState} from 'react';
+import FloorRouteBindingPanel from './FloorRouteBindingPanel.jsx';
+import WallRouteBindingPanel from './WallRouteBindingPanel.jsx';
+import {invalidateWallRouteBindings} from './wallRouteBinding.js';
+import {floorSurfaces} from './surfaceCommands.js';
+import {wallFinishFaces} from './wallFinishFaces.js';
+import {INSTALLATION_METHODS,installationSectionIndex,setInstallationSection} from './routeInstallation.js';
+export default function RouteInstallationPanel({project,route,selectedSegment: planSegment,apply,onEdit,onFloorPreview}) {
+  const plan={...project.geometry,floorSurfaces:floorSurfaces(project)};
+  const faces=plan.walls.flatMap(w=>wallFinishFaces(plan,w));
+  const [chosen,setChosen]=useState(null);
+  const selectedSegment=chosen??planSegment;
+  const [error,setError]=useState('');
+  const sections=route.installationSections||[];
+  const stale=sections.filter(s=>installationSectionIndex(route,s)<0);
+  const current=sections.find(s=>installationSectionIndex(route,s)===selectedSegment);
+  return <section className="ee-connection" data-testid="route-installation-panel" data-segment-index={selectedSegment??''}><strong>Монтаж выбранного участка</strong>
+    <label className="pe-field">Участок<select value={chosen??''} onChange={event=>setChosen(event.target.value===''?null:Number(event.target.value))}><option value="">Выбранный на плане</option>{route.points.slice(0,-1).map((p,i)=><option key={i} value={i}>{i+1} · {Math.hypot(...p.map((v,a)=>route.points[i+1][a]-v)).toFixed(2)} м · отметки {p[1]} → {route.points[i+1][1]} м</option>)}</select></label>
+    {stale.length>0 && <p role="status">Изменилась геометрия: {stale.length} описаний требуют повторной привязки. Они не перенесены на другие отрезки автоматически.</p>}
+    {stale.map((s,i)=><div key={i}><small>{INSTALLATION_METHODS[s.method]} · {s.start.join(', ')} → {s.end.join(', ')} · {s.note}</small><button type="button" className="vw-button" onClick={()=>apply(()=>onEdit({installationSections:sections.filter(item=>item!==s),...(['accepted','ready'].includes(route.hiddenWorkStatus)?{hiddenWorkStatus:'planned'}:{})}))}>Удалить устаревшее описание</button></div>)}
+    {Number.isInteger(selectedSegment)&&route.points[selectedSegment+1] ? <form className="pe-form" key={JSON.stringify([route.id,selectedSegment,current])} onSubmit={event=>{event.preventDefault();try{const data=new FormData(event.currentTarget);const num=key=>data.get(key)===''?null:Number(data.get(key));const keepWall=data.get('method')==='chase'&&data.get('faceId');const installationSections=setInstallationSection(route,selectedSegment,{method:data.get('method'),depthMm:num('depth'),widthMm:num('width'),note:data.get('note'),faceId:data.get('faceId'),chaseDepthMm:num('chaseDepthMm'),occupiedAreaMm2:num('occupiedAreaMm2'),hostLayer:data.get('hostLayer'),chaseGroup:data.get('chaseGroup'),...(data.get('method')==='floor'&&current?.floorBinding?{floorBinding:current.floorBinding}:{}),...(keepWall&&current?.wallBinding?{wallBinding:current.wallBinding}:{})});const removed=current?.floorBinding&&data.get('method')!=='floor'||current?.wallBinding&&!keepWall;const next=invalidateWallRouteBindings({...project,routes:project.routes.map(r=>r.id===route.id?{...r,installationSections,...(removed&&['accepted','ready'].includes(r.hiddenWorkStatus)?{hiddenWorkStatus:'planned'}:{})}:r)}).routes.find(r=>r.id===route.id);apply(()=>onEdit({installationSections:next.installationSections,hiddenWorkStatus:next.hiddenWorkStatus}));setError('');}catch(cause){setError(cause.message);}}}>
+      <label className="pe-field">Способ<select name="method" defaultValue={current?.method||'cavity'}>{Object.entries(INSTALLATION_METHODS).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+      {current?.floorBinding&&<small>Описание связано со слоем пола. Смена способа с «Под полом» явно снимает эту привязку и требует повторной проверки скрытых работ.</small>}
+      {current?.wallBinding&&<small>Габарит связан со стеной. Изменение грани или размеров требует повторной проверки; смена способа или снятие грани удаляет эту проверку.</small>}
+      <label className="pe-field">Глубина, мм<input name="depth" type="number" min="0" max="2000" step="any" defaultValue={current?.depthMm??''}/></label>
+      <label className="pe-field">Ширина / диаметр проходки, мм<input name="width" type="number" min="0" max="2000" step="any" defaultValue={current?.widthMm??''}/></label>
+      <label className="pe-field">Обоснование / примечание<textarea name="note" maxLength="500" defaultValue={current?.note||''}/></label>
+      <label className="pe-field">Слой размещения<select name="hostLayer" defaultValue={current?.hostLayer||'substrate'}><option value="substrate">Основание стены</option><option value="plaster">Штукатурный слой</option></select></label>
+      <label className="pe-field">Идентификатор общей борозды<input name="chaseGroup" maxLength="100" defaultValue={current?.chaseGroup||''} placeholder="Оставьте пустым для отдельной борозды"/></label><small>Одинаковый идентификатор объединяет только участки с одинаковыми границами, шириной, глубиной и слоем. Занятое сечение указывайте отдельно для каждой трассы. Проводка в штукатурке не добавляет штробление основания или повторную заделку.</small>
+      <fieldset><legend>Учёт штробы в основании · только для способа «Штроба»</legend><label className="pe-field">Грань стены<select name="faceId" defaultValue={current?.faceId||''}><option value="">Не привязана</option>{current?.faceId&&!faces.some(f=>f.id===current.faceId)&&<option value={current.faceId}>Устаревшая привязка</option>}{faces.map(f=><option key={f.id} value={f.id}>{f.roomName} · {f.wallId} · сторона {f.side} · {f.from.toFixed(2)}–{f.to.toFixed(2)} м</option>)}</select></label><label className="pe-field">Глубина борозды от основания, мм<input name="chaseDepthMm" type="number" min="0" max="2000" step="any" defaultValue={current?.chaseDepthMm??''}/></label><label className="pe-field">Занятое сечение кабелями / трубами, мм²<input name="occupiedAreaMm2" type="number" min="0" max="1000000" step="any" defaultValue={current?.occupiedAreaMm2??''}/></label><small>Не глубина до оси. Ширина — из поля выше. Пустое занятое сечение означает неизвестное, 0 — явно пустую борозду. Коробки и разветвления пока учитываются вручную.</small></fieldset>
+      <small>Отметки концов: {route.points[selectedSegment][1]} → {route.points[selectedSegment+1][1]} м. Это проектные данные, не разрешение штробления.</small>
+      <button type="submit" className="vw-button">Сохранить монтаж участка</button>
+      {current&&<button type="button" className="vw-button" onClick={()=>apply(()=>onEdit({installationSections:sections.filter(item=>item!==current),...(['accepted','ready'].includes(route.hiddenWorkStatus)?{hiddenWorkStatus:'planned'}:{})}))}>Снять описание участка</button>}
+    </form>:<p>Выберите отрезок линии на плане, чтобы задать его монтаж отдельно.</p>}
+    {current?.method==='chase'?<WallRouteBindingPanel key={'wall:'+route.id+':'+selectedSegment} project={project} route={route} index={selectedSegment} onApply={next=>apply(()=>onEdit({installationSections:next.routes.find(r=>r.id===route.id).installationSections,hiddenWorkStatus:next.routes.find(r=>r.id===route.id).hiddenWorkStatus||'planned'}))}/>:<FloorRouteBindingPanel key={route.id+':'+(selectedSegment??0)} project={project} route={route} index={selectedSegment??0} onPreview={onFloorPreview} onApply={next=>apply(()=>onEdit({installationSections:next.routes.find(r=>r.id===route.id).installationSections,hiddenWorkStatus:next.routes.find(r=>r.id===route.id).hiddenWorkStatus||'planned'}))}/>}
+    {error&&<p role="alert">{error}</p>}
+  </section>;
+}

@@ -1,0 +1,6 @@
+.qa-shower-floor { display:grid;grid-template-columns:minmax(0,1fr) 420px;height:100vh;background:#172027;color:#cfdae0;font:14px Arial; }
+.qa-shower-floor main { min-width:0;height:100%;position:relative; }
+.qa-shower-floor nav { position:absolute;z-index:2;top:8px;left:8px;display:flex;gap:8px; }
+.qa-shower-floor nav button { padding:10px;background:#26333a;color:#dfc38e;border:1px solid #68747b;border-radius:6px;cursor:pointer; }
+.qa-shower-floor aside { overflow:auto;padding:15px;min-width:0; }
+@media(max-width:700px){.qa-shower-floor{display:block;height:auto}.qa-shower-floor main{height:45vh}.qa-shower-floor aside{overflow:visible}.qa-shower-floor nav{gap:4px}}

@@ -1,0 +1,18 @@
+.vw-inspection-launch,.vw-walk-inspection { position:absolute;right:16px;bottom:102px;z-index:9; }
+.vw-walk-inspection { width:min(276px,calc(100% - 24px));box-sizing:border-box;padding:10px 11px;border:1px solid #586364;border-radius:14px;background:#182226ed;color:#e5ebe9;font-size:12px; }
+.vw-walk-inspection header,.vw-walk-inspection header strong { display:flex;justify-content:space-between;align-items:center;gap:8px; }
+.vw-walk-inspection header strong svg { flex:none;color:#d3ae76; }
+.vw-inspection-actions { display:flex;flex-wrap:wrap;gap:5px;margin-top:7px; }
+.vw-walk-inspection .vw-button { min-height:30px;padding:5px 7px;white-space:normal; }
+.vw-walk-inspection p { margin:7px 0 0;color:#b5c1c0;line-height:1.35; }
+.vw-inspection-signal { display:grid;grid-template-columns:1fr auto;margin-top:8px;gap:2px 7px; }
+.vw-inspection-signal output { color:#abddb4;font-variant-numeric:tabular-nums; }
+.vw-inspection-signal meter { width:100%;grid-column:1/-1;accent-color:#83c79b; }
+.vw-viewport:has(.vw-tour-navigator.is-expanded) .vw-walk-inspection,
+.vw-viewport:has(.vw-tour-navigator.is-expanded) .vw-inspection-launch { display:none; }
+@media(max-width:700px) {
+  .vw-inspection-launch,.vw-walk-inspection { right:10px;bottom:auto;top:120px; }
+  .vw-walk-inspection { width:min(250px,calc(100% - 26px)); }
+  .vw-walk-inspection .vw-button,.vw-inspection-launch { min-height:40px; }
+  .vw-scene-panel-open .vw-inspection-launch,.vw-scene-panel-open .vw-walk-inspection,.vw-guide-expanded .vw-walk-inspection { display:none; }
+}

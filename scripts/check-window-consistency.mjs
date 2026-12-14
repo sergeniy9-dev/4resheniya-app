@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {wallWindowFrames} from '../src/components/vision/windowOpenings.js';
+import {createWorkspace,createEmptyProject,restoreWorkspace} from '../src/components/vision/workspaceModel.js';
+const w={id:'w',x1:0,z1:0,x2:10,z2:0,thickness:.2},o={id:'win',type:'window',wallId:'w',position:2,width:1.2,height:1.4,sillHeight:.8},before=JSON.stringify([w,o]);
+const f=wallWindowFrames(w,[o],3)[0];assert.equal(f.openingId,'win');assert.equal(f.height,1.4);assert.equal(f.bottom,.8);assert.equal(f.middle,-2.4);assert.equal(f.clipped,false);assert.equal(JSON.stringify([w,o]),before);
+assert.equal(wallWindowFrames(w,[o],3,.6).length,0);const cap=wallWindowFrames(w,[o],3,1.5)[0];assert.equal(cap.height,.7);assert.equal(cap.clipped,true);assert.equal(o.height,1.4);
+assert.equal(wallWindowFrames(w,[{...o,type:'door'}],3).length,0);assert.equal(wallWindowFrames({...w,id:'other'},[o],3).length,0);
+assert.equal(wallWindowFrames(w,[{...o,width:0}],3).length,0);assert.equal(wallWindowFrames({...w,x2:0},[o],3).length,0);
+for(const type of ['window','window_balcony','transom'])assert.ok(wallWindowFrames(w,[{id:type,type,wallId:w.id,position:1}],3).length);
+const reverse={...w,x1:10,x2:0};const rf=wallWindowFrames(reverse,[{...o,position:1,width:2}],3)[0];assert.equal((reverse.x1+reverse.x2)/2-rf.middle,8);
+const diagonal={...w,x1:3,z1:4,x2:9,z2:12};assert.equal(wallWindowFrames(diagonal,[o],3)[0].middle,f.middle);
+const ws=createEmptyProject(createWorkspace(),{name:'Окна QA',width:10,depth:8,height:3}),p=ws.projects[ws.activePlanId],wall=p.geometry.walls[0];p.geometry.openings=[{...o,wallId:wall.id}];
+const restored=restoreWorkspace(JSON.stringify(ws)).projects[ws.activePlanId];assert.deepEqual(restored.geometry.openings,p.geometry.openings);assert.deepEqual(wallWindowFrames(wall,p.geometry.openings,3),wallWindowFrames(restored.geometry.walls[0],restored.geometry.openings,3));
+p.geometry.openings[0]={...p.geometry.openings[0],position:3,width:1.6,height:1.2,sillHeight:1};const moved=restoreWorkspace(JSON.stringify(ws)).projects[ws.activePlanId];assert.equal(wallWindowFrames(moved.geometry.walls[0],moved.geometry.openings,3)[0].width,1.6);
+console.log('PASS common window identity/dimensions/position, defaults, reversed/diagonal walls, explicit cutaway, invalid/orphan exclusion, unchanged model and JSON reload');

@@ -1,0 +1,71 @@
+import puppeteer from 'puppeteer';
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+await mkdir('artifacts',{recursive:true});
+const browser=await puppeteer.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let page;
+try{
+ page=await browser.newPage();const errors=[];page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));
+ await page.evaluateOnNewDocument(()=>{window.__VISION_ISOLATED_QA__=true;});
+ await page.setViewport({width:320,height:568,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ let client=await page.createCDPSession();
+ const touch=(type,points=[])=>client.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(p=>({radiusX:2,radiusY:2,force:1,...p}))});
+ const tap=async(x,y)=>{await touch('touchStart',[{x,y,id:1}]);await touch('touchEnd');await wait(150);};
+ const box=async s=>{await page.waitForFunction(s=>{const r=document.querySelector(s)?.getBoundingClientRect();return r&&r.width>0&&r.height>0;},{},s);return page.$eval(s,e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,cx:r.x+r.width/2,cy:r.y+r.height/2};});};
+ const click=async s=>{await page.$eval(s,e=>e.scrollIntoView({block:'center'}));const b=await box(s);await tap(b.cx,b.cy);};
+ const swipe=async(x,y,dx,dy)=>{await touch('touchStart',[{x,y,id:1}]);for(let i=1;i<=8;i++){await touch('touchMove',[{x:x+dx*i/8,y:y+dy*i/8,id:1}]);await wait(20);}await touch('touchEnd');await wait(150);};
+ await page.goto('http://127.0.0.1:5174/scripts/touch-look-qa.html');await page.waitForFunction(()=>window.touchProbe);await page.waitForSelector('[data-testid="walk-touch-stick"]');await wait(300);
+ assert.equal(await page.$('[data-testid="walk-mouse-capture"]'),null);
+ await tap(185,306);assert.equal(await page.evaluate(()=>window.touchPicked?.id),'touch-target','A native finger tap selects the object under that finger');
+ const before=await page.evaluate(()=>window.touchProbe()),picks=await page.evaluate(()=>window.touchPickCount);
+ await swipe(160,230,70,25);assert.notDeepEqual((await page.evaluate(()=>window.touchProbe())).quaternion,before.quaternion);assert.equal(await page.evaluate(()=>window.touchPickCount),picks,'Swipe must not select');
+ // Returning to the start after a long swipe is still not a tap.
+ await touch('touchStart',[{x:160,y:230,id:1}]);await touch('touchMove',[{x:220,y:230,id:1}]);await touch('touchMove',[{x:160,y:230,id:1}]);await touch('touchEnd');await wait(100);assert.equal(await page.evaluate(()=>window.touchPickCount),picks);
+ const stick=await box('[data-testid="walk-touch-stick"]'),initial=(await page.evaluate(()=>window.touchProbe())).position;
+ await touch('touchStart',[{x:stick.cx,y:stick.cy,id:1}]);await touch('touchMove',[{x:stick.cx,y:stick.cy-30,id:1}]);await page.waitForFunction(before=>JSON.stringify(window.touchProbe().position)!==JSON.stringify(before),{},initial);
+ assert.notDeepEqual((await page.evaluate(()=>window.touchProbe())).position,initial,'Joystick walks without pointer lock');
+ const simultaneous=(await page.evaluate(()=>window.touchProbe())).quaternion;
+ await touch('touchStart',[{x:stick.cx,y:stick.cy-30,id:1},{x:170,y:240,id:2}]);await touch('touchMove',[{x:stick.cx,y:stick.cy-30,id:1},{x:210,y:240,id:2}]);await wait(150);
+ assert.notDeepEqual((await page.evaluate(()=>window.touchProbe())).quaternion,simultaneous,'Walk and look can use two fingers');
+ await touch('touchEnd',[{x:stick.cx,y:stick.cy-30,id:1}]);const afterStick=(await page.evaluate(()=>window.touchProbe())).quaternion;await touch('touchMove',[{x:240,y:240,id:2}]);await wait(100);
+ assert.notDeepEqual((await page.evaluate(()=>window.touchProbe())).quaternion,afterStick,'Releasing movement must not stop the other finger looking');await touch('touchEnd');await wait(100);
+ const stopped=(await page.evaluate(()=>window.touchProbe())).position;await wait(350);assert.deepEqual((await page.evaluate(()=>window.touchProbe())).position,stopped,'Release stops movement');
+ await touch('touchStart',[{x:stick.cx,y:stick.cy-30,id:1}]);await wait(150);await touch('touchCancel');await wait(100);const cancelled=(await page.evaluate(()=>window.touchProbe())).position;await wait(200);assert.deepEqual((await page.evaluate(()=>window.touchProbe())).position,cancelled,'Cancel stops movement');
+ await click('[data-testid="pause-touch"]');const paused=await page.evaluate(()=>window.touchProbe());await swipe(160,230,60,0);assert.deepEqual(await page.evaluate(()=>window.touchProbe()),paused,'Menus pause gestures');
+ await click('[data-testid="pause-touch"]');await touch('touchStart',[{x:stick.cx,y:stick.cy-30,id:1}]);await wait(100);await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await wait(100);const blurred=(await page.evaluate(()=>window.touchProbe())).position;await wait(200);assert.deepEqual((await page.evaluate(()=>window.touchProbe())).position,blurred);await touch('touchEnd');
+ console.log('PASS native touch tap, swipe, joystick, simultaneous fingers, release, cancel, blur and pause');
+ await page.close();page=await browser.newPage();page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));
+ await page.evaluateOnNewDocument(()=>{window.__VISION_ISOLATED_QA__=true;});await page.setViewport({width:320,height:568,isMobile:true,hasTouch:true,deviceScaleFactor:1});client=await page.createCDPSession();
+ await page.goto('http://127.0.0.1:5174/scripts/planning-overview-qa.html');await page.waitForSelector('.welcome-primary');await page.click('.welcome-primary');await page.waitForFunction(()=>window.planningProbe?.().floors.length===7);
+ console.log('Showroom loaded');
+ await page.waitForFunction(()=>window.planningControls?.()?.enabled&&window.planningControls().connected);await wait(500);
+ const saved=await page.evaluate(()=>JSON.stringify(window.planningSaved()));
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ assert.ok((await page.evaluate(()=>window.planningProbe())).canvas.width>=318,'No permanent mobile rail steals scene width');
+ const overview=(await page.evaluate(()=>window.planningProbe())).camera;await swipe(190,280,65,25);await page.waitForFunction(before=>JSON.stringify(window.planningProbe().camera)!==JSON.stringify(before),{},overview);
+ console.log('Overview gesture passed');
+ const zoom=(await page.evaluate(()=>window.planningProbe())).camera;
+ await touch('touchStart',[{x:125,y:280,id:1},{x:195,y:280,id:2}]);
+ for(let i=1;i<=8;i++){await touch('touchMove',[{x:125-i*4,y:280,id:1},{x:195+i*4,y:280,id:2}]);await wait(20);}await touch('touchEnd');
+ await page.waitForFunction(before=>JSON.stringify(window.planningProbe().camera)!==JSON.stringify(before),{},zoom);
+ await click('[aria-label="Настройки 3D-вида"]');await page.waitForSelector('.vw-scene-tools.is-open');await click('.vw-scene-tools .vw-segment button:nth-child(2)');await wait(200);const top=(await page.evaluate(()=>window.planningProbe())).camera;await swipe(160,280,45,0);assert.notDeepEqual((await page.evaluate(()=>window.planningProbe())).camera,top,'One finger pans the top plan');console.log('Top gesture passed');
+ await page.$$eval('.vw-mode-nav button',bs=>bs.find(b=>b.textContent==='Тур').click());await page.waitForSelector('[data-testid="walk-touch-stick"]');await wait(200);
+ await page.screenshot({path:'artifacts/mobile-3d-tour-320.png'});
+ const checkControls=async()=>{
+  const controls=await page.$$eval('.vw-tour-navigator,.air-mode-dock nav,[data-testid="walk-touch-stick"]',es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};}));
+  const viewport=await page.viewport();assert.ok(controls.every(r=>r.x>=0&&r.right<=viewport.width+1&&r.y>=0&&r.bottom<=viewport.height+1),JSON.stringify(controls));
+  for(let i=0;i<controls.length;i++)for(let j=i+1;j<controls.length;j++){const a=controls[i],b=controls[j];assert.ok(!(a.x<b.right&&a.right>b.x&&a.y<b.bottom&&a.bottom>b.y),'Navigation areas must not overlap');}
+ };
+ await checkControls();await click('[aria-label="Мини-план"]');await page.waitForSelector('.vw-tour-navigator svg[role="group"]');await click('[aria-label="Мини-план"]');
+ const walk=(await page.evaluate(()=>window.planningProbe())).quaternion;await swipe(190,280,60,15);assert.notDeepEqual((await page.evaluate(()=>window.planningProbe())).quaternion,walk);
+ await click('[aria-label="Настройки 3D-вида"]');assert.equal(await page.$eval('.vw-scene-tools',e=>getComputedStyle(e).display),'block');assert.equal(await page.$('[data-testid="walk-touch-stick"]'),null);const menu=(await page.evaluate(()=>window.planningProbe())).quaternion;
+ await click('[aria-label="Сцена и время"]');await click('[aria-label="Запустить время"]');assert.deepEqual((await page.evaluate(()=>window.planningProbe())).quaternion,menu,'UI does not rotate view');await page.screenshot({path:'artifacts/mobile-3d-view-menu.png'});await click('[aria-label="Закрыть настройки вида"]');await page.waitForSelector('[data-testid="walk-touch-stick"]');
+ await click('[aria-label="Инструменты проекта"]');assert.equal(await page.$eval('.vw-tool-rail',e=>getComputedStyle(e).display),'block');await click('[aria-label="Закрыть инструменты"]');
+ await page.$$eval('.vw-mobile-nav button',bs=>bs.find(b=>b.textContent==='Свойства').click());await page.waitForSelector('.vw-inspector.is-open');await click('[aria-label="Закрыть инспектор"]');
+ await click('[data-testid="air-mode-air"]');assert.equal(await page.$('[data-testid="air-card"]'),null,'Air panel is explicit on phones');await click('[data-testid="air-mobile-details"]');await page.waitForSelector('[data-testid="air-card"]');await click('[aria-label="Закрыть данные воздуха"]');await click('[data-testid="air-mode-interior"]');
+ await click('[data-testid="start-project-guide"]');await page.waitForSelector('[data-testid="project-guide"]');await page.screenshot({path:'artifacts/mobile-3d-guide.png'});await page.$$eval('[data-testid="project-guide"] header button',bs=>bs.find(b=>b.getAttribute('aria-label')?.includes('Свернуть')).click());
+ for(const v of [{width:390,height:844},{width:568,height:320}]){await page.setViewport({...v,isMobile:true,hasTouch:true,deviceScaleFactor:1});await wait(250);await checkControls();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:`artifacts/mobile-3d-tour-${v.width}.png`});}
+ assert.equal(await page.evaluate(()=>JSON.stringify(window.planningSaved())),saved,'Navigation does not edit the project');
+ assert.deepEqual(errors,[]);console.log('PASS actual showroom mobile overview/top pan/tour, 320/390/landscape layout, exclusive menus, mini-plan, explicit air data and guide; project preserved');
+}catch(error){console.error(error);try{console.log(await page.evaluate(()=>({probe:window.planningProbe?.(),controls:window.planningControls?.(),root:document.querySelector('main')?.className,sceneError:document.querySelector('.vw-scene-error')?.textContent,body:document.body.innerText.slice(0,1000)})));await page.screenshot({path:'artifacts/mobile-3d-failure.png'});}catch{}throw error;}finally{await browser.close();}

@@ -1,0 +1,27 @@
+.placement-tools {
+  width:max-content;transform:translateX(-50%);padding:5px 6px;border:1px solid #ffffff30;
+  border-radius:14px;background:#172125f5;color:#f6f7f8;box-shadow:0 6px 20px #1117;
+  font:500 12px/1.3 system-ui;font-variant-numeric:tabular-nums;user-select:none;
+}
+.placement-tools .pt-caption{text-align:center;padding:1px 5px 4px;color:#e3e9eb}
+.placement-tools .pt-caption span{color:#ebc383;margin-left:7px}
+.placement-tools .pt-row{display:flex;align-items:center;justify-content:center;gap:4px}
+.placement-tools .pt-row+.pt-row{margin-top:5px}
+.placement-tools :is(button,select){font:inherit;color:inherit;background:#29353b;border:0;border-radius:8px;
+  min-width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;gap:5px;cursor:pointer}
+.placement-tools svg{width:17px;height:17px}
+.placement-tools button:hover,.placement-tools button[aria-pressed=true]{background:#594a34;color:#ffe1ab}
+.placement-tools button.pt-ok{background:#e8c280;color:#192124}
+.placement-tools button:disabled{opacity:.42;cursor:not-allowed}
+.placement-tools :focus-visible{outline:2px solid #f1c57b}
+.placement-handles{display:block;touch-action:none;pointer-events:none;filter:drop-shadow(0 1px 3px #14212770);user-select:none}
+.placement-handles [data-axis],.placement-handles [data-testid="rotation-ring"]{cursor:grab;touch-action:none}
+.placement-handles text{font:600 12px system-ui;fill:white;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.placement-tools .pt-row button.pt-ring{min-width:34px;padding:0 6px}
+.placement-gap{display:flex;align-items:center;gap:5px;width:max-content;background:#f7fcfc;color:#174455;box-shadow:0 2px 6px #14212738;border:1px solid #649199;border-radius:9px;padding:5px 8px;font:600 12px system-ui;white-space:nowrap}
+button.placement-gap,.placement-gap button{cursor:pointer}
+.placement-gap button,.placement-gap input{height:30px;font:inherit;border:1px solid #aac2c6;border-radius:6px;padding:0 6px;color:inherit;background:white}
+.placement-gap input{width:72px}
+button.placement-gap:hover,.placement-gap button:hover{background:#d9f3f5}
+.vw-studio button.placement-gap,.vw-studio .placement-gap :is(button,input){color:#123d47;font:600 13px/1.35 system-ui}
+.vw-studio button.placement-gap:hover{border-color:#1d6b79;color:#12343b}
